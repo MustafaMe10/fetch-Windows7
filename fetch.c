@@ -1624,27 +1624,28 @@ static void gather_kernel(void) {
 }
 
 static void gather_uptime(void) {
+  unsigned long long total = 0;
 #ifdef _WIN32
   /* GetTickCount64 is monotonic and reports time since the last boot. */
-  ULONGLONG total = GetTickCount64() / 1000ULL;
+  total = (unsigned long long)(GetTickCount64() / 1000ULL);
 #elif defined(__APPLE__)
   struct timeval bt;
   size_t len = sizeof(bt);
   if (sysctlbyname("kern.boottime", &bt, &len, NULL, 0) != 0)
     return;
-  ULONGLONG total = (ULONGLONG)difftime(time(NULL), bt.tv_sec);
+  total = (unsigned long long)difftime(time(NULL), bt.tv_sec);
 #else
   FILE *fp = fopen("/proc/uptime", "r");
   if (!fp)
     return;
-  double secs = 0;
-  if (fscanf(fp, "%lf", &secs) != 1)
-    secs = 0;
+  double uptime_value = 0;
+  if (fscanf(fp, "%lf", &uptime_value) != 1)
+    uptime_value = 0;
   fclose(fp);
-  ULONGLONG total = (ULONGLONG)secs;
+  total = (unsigned long long)uptime_value;
 #endif
 
-  unsigned long long days = (unsigned long long)(total / 86400ULL);
+  unsigned long long days = total / 86400ULL;
   unsigned int hours = (unsigned int)((total / 3600ULL) % 24ULL);
   unsigned int mins = (unsigned int)((total / 60ULL) % 60ULL);
   unsigned int secs = (unsigned int)(total % 60ULL);
