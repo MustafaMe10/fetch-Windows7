@@ -16,6 +16,16 @@ typedef struct { float x,y,z,nx,ny,nz; } point3;
 static point3 cloud[MAX_POINTS];
 static int cloud_count;
 static float zbuf[RH][RW], lightbuf[RH][RW];
+static volatile LONG stop_requested;
+
+static BOOL WINAPI renderer_control_handler(DWORD control_type) {
+    if (control_type == CTRL_C_EVENT || control_type == CTRL_BREAK_EVENT ||
+        control_type == CTRL_CLOSE_EVENT) {
+        InterlockedExchange(&stop_requested, 1);
+        return TRUE;
+    }
+    return FALSE;
+}
 
 static int pixel(int r,int c) {
     int top = r < 8, y = top ? r : r - 10;
@@ -96,11 +106,14 @@ int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,d
     if(test_frames>0) max_frames=test_frames;
     if(duration>0.0 && !fetch_win_monotonic_time(&start_time)) return 1;
     model_build(size,depth);
+    InterlockedExchange(&stop_requested, 0);
+    SetConsoleCtrlHandler(renderer_control_handler, TRUE);
     if(fetch_win_get_terminal_size(&term_size) && term_size.rows > 1 && term_size.rows <= RH + 1)
         visible_rows=term_size.rows-1;
     fetch_win_input_start();fetch_win_enable_ansi_if_supported();
     fetch_win_write_stdout("\033[?25l",6);
     for(;;) {
+        if(InterlockedCompareExchange(&stop_requested, 0, 0)) goto finished;
         if(duration>0.0 && (!fetch_win_monotonic_time(&now_time) || now_time-start_time>=duration))
             goto finished;
         while(fetch_win_poll_input(&ev)) {
@@ -135,6 +148,7 @@ int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,d
         if(frames>100000000ULL)frames=0;
     }
 finished:
+    SetConsoleCtrlHandler(renderer_control_handler, FALSE);
     fetch_win_input_stop();
     fetch_win_write_stdout("\033[0m\033[?25h\n",11);
     return 0;
