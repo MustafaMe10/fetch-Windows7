@@ -57,19 +57,19 @@ int main(int argc, char **argv) {
         }
         if (strcmp(argv[i], "--frames") == 0) {
             if (++i >= argc || !parse_frames(argv[i], &max_frames)) {
-                fprintf(stderr, "fetch: --frames requires a positive integer.\\n");
+                fprintf(stderr, "fetch: --frames requires a positive integer.\n");
                 return 2;
             }
             continue;
         }
         if (strcmp(argv[i], "--duration") == 0) {
             if (++i >= argc || !parse_duration(argv[i], &duration)) {
-                fprintf(stderr, "fetch: --duration requires a number from 0 to 86400.\\n");
+                fprintf(stderr, "fetch: --duration requires a number from 0 to 86400.\n");
                 return 2;
             }
             continue;
         }
-        fprintf(stderr, "fetch: unknown option: %s (try --help)\\n", argv[i]);
+        fprintf(stderr, "fetch: unknown option: %s (try --help)\n", argv[i]);
         return 2;
     }
 
@@ -77,7 +77,7 @@ int main(int argc, char **argv) {
     if (show_info) {
         count = fetch_win_collect_system_info(items, FETCH_WIN_INFO_ITEMS);
         if (!count) {
-            fprintf(stderr, "fetch: could not collect system information.\\n");
+            fprintf(stderr, "fetch: could not collect system information.\n");
             return 1;
         }
     }
