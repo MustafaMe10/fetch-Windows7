@@ -283,9 +283,23 @@ static int write_legacy_console(HANDLE output, const char *text, size_t length) 
             return 0;
         i += 2;
         if (i < length && text[i] == '?') {
-            while (i < length && ((text[i] >= '0' && text[i] <= '9') ||
-                                  text[i] == ';' || text[i] == '?')) i++;
-            if (i < length) i++;
+            int private_mode = 0;
+            char private_command = 0;
+            i++;
+            while (i < length && text[i] >= '0' && text[i] <= '9') {
+                private_mode = private_mode * 10 + (text[i] - '0');
+                i++;
+            }
+            if (i < length) private_command = text[i++];
+            if (private_mode == 25 && (private_command == 'h' ||
+                                       private_command == 'l')) {
+                CONSOLE_CURSOR_INFO cursor;
+                if (GetConsoleCursorInfo(output, &cursor)) {
+                    cursor.bVisible = private_command == 'h' ? TRUE : FALSE;
+                    SetConsoleCursorInfo(output, &cursor);
+                }
+            }
+            /* Mouse-reporting modes are provided by ConEmu, not Win7 cmd. */
             start = i;
             continue;
         }
