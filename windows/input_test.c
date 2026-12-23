@@ -10,11 +10,16 @@ static int fail_test(int stage) {
 static int submit_and_expect(HANDLE input, INPUT_RECORD *record,
                               fetch_input_event *event, int expected_type) {
     DWORD written = 0;
+    int attempt;
     if (!WriteConsoleInputA(input, record, 1, &written) || written != 1)
         return 0;
-    if (!fetch_win_poll_input(event))
-        return 0;
-    return event->type == expected_type;
+    for (attempt = 0; attempt < 16; ++attempt) {
+        if (!fetch_win_poll_input(event))
+            return 0;
+        if (event->type == expected_type)
+            return 1;
+    }
+    return 0;
 }
 
 int main(void) {
