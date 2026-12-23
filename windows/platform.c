@@ -223,8 +223,8 @@ static int write_console_text(HANDLE output, const char *text, size_t length) {
         DWORD written = 0;
         while (consumed < length && used + 2 < sizeof(translated)) {
             char ch = text[consumed++];
-            if (ch == '\\n' && (consumed < 2 || text[consumed - 2] != '\\r'))
-                translated[used++] = '\\r';
+            if (ch == '\n' && (consumed < 2 || text[consumed - 2] != '\r'))
+                translated[used++] = '\r';
             translated[used++] = ch;
         }
         if (!WriteConsoleA(output, translated, (DWORD)used, &written, NULL) ||
