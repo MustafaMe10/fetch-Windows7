@@ -29,10 +29,31 @@ static BOOL WINAPI renderer_control_handler(DWORD control_type) {
 
 static int pixel(int r,int c,const char *logo) {
     int top = r < 8, y = top ? r : r - 10;
-    int skew = y / 4;
+    int skew, left, right, width;
     if (r < 0 || r >= MH || y < 0 || y >= 8) return 0;
-    if (c >= skew && c < skew + 10) return 1;
-    if (c >= 16 + skew && c < 26 + skew) return 1;
+
+    /* Windows 7 is the default silhouette; the other shapes are opt-in. */
+    if (logo && (_stricmp(logo, "windows11") == 0 ||
+                 _stricmp(logo, "win11") == 0)) {
+        skew = 0;
+        left = 1;
+        right = 17;
+        width = 8;
+    } else if (logo && (_stricmp(logo, "windows10") == 0 ||
+                        _stricmp(logo, "win10") == 0)) {
+        skew = y / 3;
+        left = 0;
+        right = 16;
+        width = 10;
+    } else {
+        skew = y / 4;
+        left = 0;
+        right = 16;
+        width = 10;
+    }
+
+    if (c >= left + skew && c < left + skew + width) return 1;
+    if (c >= right + skew && c < right + skew + width) return 1;
     return 0;
 }
 static void point_add(float x,float y,float z,float nx,float ny,float nz) {
