@@ -34,15 +34,31 @@ static int parse_duration(const char *text, double *duration) {
     return 1;
 }
 
+
+static int parse_float(const char *text, float *out, double minimum, double maximum) {
+    char *end;
+    double value;
+    errno = 0;
+    value = strtod(text, &end);
+    if (end == text || *end != '\0' || errno == ERANGE ||
+        !isfinite(value) || value < minimum || value > maximum)
+        return 0;
+    *out = (float)value;
+    return 1;
+}
+
 int main(int argc, char **argv) {
     fetch_win_info_item items[FETCH_WIN_INFO_ITEMS];
     int count = 0, max_frames = 0, show_info = 1, i;
+    int rotation_mask = 3, rotation_selected = 0;
+    float speed = 1.0f, size = 1.0f, depth = 1.0f;
     double duration = 0.0;
 
     for (i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
             puts("Aerofyl Fetch - native Windows 7 port");
             puts("Usage: fetch.exe [--frames N] [--duration SECONDS] [--no-info]");
+            puts("       [--rotate-x | --rotate-y | --rotate-z] [--speed N] [--size N] [--depth N]");
             puts("Drag the logo with the left mouse button to rotate it.");
             puts("Use the mouse wheel to adjust rotation; press any key to exit.");
             return 0;
@@ -50,6 +66,36 @@ int main(int argc, char **argv) {
         if (strcmp(argv[i], "--version") == 0 || strcmp(argv[i], "-V") == 0) {
             puts("Aerofyl Fetch Windows port 0.1.0");
             return 0;
+        }
+        if (strcmp(argv[i], "--rotate-x") == 0 ||
+            strcmp(argv[i], "--rotate-y") == 0 ||
+            strcmp(argv[i], "--rotate-z") == 0) {
+            if (!rotation_selected) { rotation_mask = 0; rotation_selected = 1; }
+            if (strcmp(argv[i], "--rotate-x") == 0) rotation_mask |= 1;
+            else if (strcmp(argv[i], "--rotate-y") == 0) rotation_mask |= 2;
+            else rotation_mask |= 4;
+            continue;
+        }
+        if (strcmp(argv[i], "--speed") == 0) {
+            if (++i >= argc || !parse_float(argv[i], &speed, 0.1, 5.0)) {
+                fprintf(stderr, "fetch: --speed must be from 0.1 to 5.0.\\n");
+                return 2;
+            }
+            continue;
+        }
+        if (strcmp(argv[i], "--size") == 0) {
+            if (++i >= argc || !parse_float(argv[i], &size, 0.25, 3.0)) {
+                fprintf(stderr, "fetch: --size must be from 0.25 to 3.0.\\n");
+                return 2;
+            }
+            continue;
+        }
+        if (strcmp(argv[i], "--depth") == 0) {
+            if (++i >= argc || !parse_float(argv[i], &depth, 0.25, 4.0)) {
+                fprintf(stderr, "fetch: --depth must be from 0.25 to 4.0.\\n");
+                return 2;
+            }
+            continue;
         }
         if (strcmp(argv[i], "--no-info") == 0) {
             show_info = 0;
@@ -81,6 +127,6 @@ int main(int argc, char **argv) {
             return 1;
         }
     }
-    return fetch_win_render(items, count, max_frames, duration);
+    return fetch_win_render(items, count, max_frames, duration, rotation_mask, speed, size, depth);
 }
 #endif
