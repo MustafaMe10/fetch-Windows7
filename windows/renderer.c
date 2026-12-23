@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define RW 50
+#define RW 36
 #define RH 24
 #define MW 30
 #define MH 18
@@ -78,7 +78,7 @@ static void frame_render(float a,float b,float c,char frame[RH][RW+1]) {
         float inv,diff,specdot,spec,lum;
         int sx,sy;
         if(zc<0.15f) continue;
-        inv=1.0f/zc;sx=(int)(RW*0.5f+29.0f*x3*inv);sy=(int)(RH*0.5f-13.0f*y3*inv);
+        inv=1.0f/zc;sx=(int)(RW*0.5f+36.0f*x3*inv);sy=(int)(RH*0.5f-13.0f*y3*inv);
         if(sx<0||sx>=RW||sy<0||sy>=RH||inv<=zbuf[sy][sx]) continue;
         diff=nx3*lx+ny3*ly+nz2*lz;if(diff<0)diff=0;
         specdot=nx3*hx+ny3*hy+nz2*hz;if(specdot<0)specdot=0;
