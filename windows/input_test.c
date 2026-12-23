@@ -37,9 +37,9 @@ int main(void) {
         terminal.columns <= 0)
         return 10;
     if (!fetch_win_get_computer_name(computer_name, sizeof(computer_name)) ||
-        computer_name[0] == '\\0')
+        computer_name[0] == '\0')
         return 11;
-    if (!fetch_win_get_cpu_name(cpu_name, sizeof(cpu_name)) || cpu_name[0] == '\\0')
+    if (!fetch_win_get_cpu_name(cpu_name, sizeof(cpu_name)) || cpu_name[0] == '\0')
         return 12;
     if (!fetch_win_monotonic_time(&monotonic_seconds) || monotonic_seconds <= 0.0 ||
         fetch_win_get_uptime_ms() == 0)
