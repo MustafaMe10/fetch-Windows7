@@ -32,15 +32,15 @@ static void point_add(float x,float y,float z,float nx,float ny,float nz) {
     cloud[cloud_count].nx=nx/n; cloud[cloud_count].ny=ny/n; cloud[cloud_count].nz=nz/n;
     cloud_count++;
 }
-static void model_build(void) {
+static void model_build(float size,float depth) {
     int r,c,k;
     cloud_count=0;
     for(r=0;r<MH;r++) for(c=0;c<MW;c++) if(pixel(r,c)) {
-        float x=((float)c-13.0f)*0.085f, y=(8.5f-(float)r)*0.085f;
-        point_add(x,y,-0.25f,0,0,-1);
-        point_add(x,y, 0.25f,0,0, 1);
+        float x=((float)c-13.0f)*0.085f*size, y=(8.5f-(float)r)*0.085f*size;
+        point_add(x,y,-0.25f*depth,0,0,-1);
+        point_add(x,y, 0.25f*depth,0,0, 1);
         for(k=1;k<6;k++) {
-            float z=((float)k/6.0f-0.5f)*0.5f;
+            float z=((float)k/6.0f-0.5f)*0.5f*depth;
             if(!pixel(r,c-1)) point_add(x-0.04f,y,z,-1,0,0);
             if(!pixel(r,c+1)) point_add(x+0.04f,y,z,1,0,0);
             if(!pixel(r-1,c)) point_add(x,y+0.04f,z,0,1,0);
@@ -82,7 +82,7 @@ static void frame_render(float a,float b,float c,char frame[RH][RW+1]) {
         frame[y][x]=ramp[shade];
     }
 }
-int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,double duration) {
+int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,double duration,int rotation_mask,float speed,float size,float depth) {
     char frame[RH][RW+1],out[16000];
     float a=-0.25f,b=0,c=0;
     int dragging=0,lastx=0,lasty=0;
@@ -95,7 +95,7 @@ int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,d
     double start_time = 0.0, now_time = 0.0;
     if(test_frames>0) max_frames=test_frames;
     if(duration>0.0 && !fetch_win_monotonic_time(&start_time)) return 1;
-    model_build();
+    model_build(size,depth);
     if(fetch_win_get_terminal_size(&term_size) && term_size.rows > 1 && term_size.rows <= RH + 1)
         visible_rows=term_size.rows-1;
     fetch_win_input_start();fetch_win_enable_ansi_if_supported();
@@ -128,7 +128,7 @@ int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,d
             }
             fetch_win_write_stdout(out,(size_t)pos);
         }
-        if(!dragging){a+=0.018f;b+=0.027f;c+=0.009f;}
+        if(!dragging){if(rotation_mask&1)a+=0.018f*speed;if(rotation_mask&2)b+=0.027f*speed;if(rotation_mask&4)c+=0.009f*speed;}
         fetch_win_sleep_ms(50);
         frames++;
         if(max_frames>0 && frames >= (unsigned long long)max_frames) goto finished;
