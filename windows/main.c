@@ -53,12 +53,14 @@ int main(int argc, char **argv) {
     int rotation_mask = 3, rotation_selected = 0;
     float speed = 1.0f, size = 1.0f, depth = 1.0f;
     double duration = 0.0;
+    const char *logo = "windows7";
 
     for (i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
             puts("Aerofyl Fetch - native Windows 7 port");
-            puts("Usage: fetch.exe [--frames N] [--duration SECONDS] [--no-info]");
+            puts("Usage: fetch.exe [-l LOGO] [--frames N] [--duration SECONDS] [--no-info]");
             puts("       [--rotate-x | --rotate-y | --rotate-z] [--speed N] [--size N] [--depth N]");
+            puts("Logos: windows7, windows10, windows11");
             puts("Drag the logo with the left mouse button to rotate it.");
             puts("Use the mouse wheel to adjust rotation; press any key to exit.");
             return 0;
@@ -66,6 +68,14 @@ int main(int argc, char **argv) {
         if (strcmp(argv[i], "--version") == 0 || strcmp(argv[i], "-V") == 0) {
             puts("Aerofyl Fetch Windows port 0.1.0");
             return 0;
+        }
+        if (strcmp(argv[i], "-l") == 0 || strcmp(argv[i], "--logo") == 0) {
+            if (++i >= argc) { fprintf(stderr, "fetch: -l requires a logo name.\\n"); return 2; }
+            if (_stricmp(argv[i], "windows7") == 0 || _stricmp(argv[i], "win7") == 0) logo = "windows7";
+            else if (_stricmp(argv[i], "windows10") == 0 || _stricmp(argv[i], "win10") == 0) logo = "windows10";
+            else if (_stricmp(argv[i], "windows11") == 0 || _stricmp(argv[i], "win11") == 0) logo = "windows11";
+            else { fprintf(stderr, "fetch: unknown logo: %s (available: windows7, windows10, windows11)\\n", argv[i]); return 2; }
+            continue;
         }
         if (strcmp(argv[i], "--rotate-x") == 0 ||
             strcmp(argv[i], "--rotate-y") == 0 ||
@@ -127,6 +137,6 @@ int main(int argc, char **argv) {
             return 1;
         }
     }
-    return fetch_win_render(items, count, max_frames, duration, rotation_mask, speed, size, depth);
+    return fetch_win_render(items, count, max_frames, duration, rotation_mask, speed, size, depth, logo);
 }
 #endif
