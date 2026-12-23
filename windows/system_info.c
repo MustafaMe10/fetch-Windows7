@@ -2,7 +2,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include "system_info.h"
 
@@ -51,8 +50,8 @@ int fetch_win_collect_system_info(fetch_win_info_item *a,int cap) {
  for(i=0;i<26&&n<cap;i++)if(mask&(1u<<i)){char root[4]={(char)('A'+i),':','\\',0};ULARGE_INTEGER freeb,totalb;if(GetDriveTypeA(root)==DRIVE_FIXED&&GetDiskFreeSpaceExA(root,&freeb,&totalb,NULL)){char label[32];snprintf(label,sizeof(label),"Disk %c:",'A'+i);snprintf(v,sizeof(v),"%.1f / %.1f GiB free",(double)freeb.QuadPart/1073741824.0,(double)totalb.QuadPart/1073741824.0);put(a,cap,&n,label,v);}}
  z=sizeof(host);if(GetComputerNameA(host,&z))put(a,cap,&n,"Host",host);
  z=sizeof(user);if(GetUserNameA(user,&z))put(a,cap,&n,"User",user);
- put(a,cap,&n,"Shell",getenv("COMSPEC")?getenv("COMSPEC"):"cmd.exe");
- put(a,cap,&n,"Terminal",getenv("ConEmuPID")?"ConEmu":(getenv("WT_SESSION")?"Windows Terminal":"Windows Console"));
+ { char shell[256]; DWORD z=GetEnvironmentVariableA("COMSPEC",shell,sizeof(shell)); if(!z||z>=sizeof(shell)) snprintf(shell,sizeof(shell),"cmd.exe"); put(a,cap,&n,"Shell",shell); }
+ put(a,cap,&n,"Terminal",env_exists("ConEmuPID")?"ConEmu":(env_exists("WT_SESSION")?"Windows Terminal":"Windows Console"));
  if(si.wProcessorArchitecture==PROCESSOR_ARCHITECTURE_AMD64)put(a,cap,&n,"Architecture","x86_64");
  else if(si.wProcessorArchitecture==PROCESSOR_ARCHITECTURE_INTEL)put(a,cap,&n,"Architecture","x86");
  snprintf(v,sizeof(v),"%llu days, %llu hours",(unsigned long long)(GetTickCount64()/86400000ULL),(unsigned long long)((GetTickCount64()/3600000ULL)%24ULL));put(a,cap,&n,"Uptime",v);
