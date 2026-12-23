@@ -14,7 +14,7 @@ static int copy_registry_string(HKEY root, const char *subkey,
     DWORD bytes;
     LONG status;
 
-    if (!buffer || buffer_size == 0) return 0;
+    if (!buffer || buffer_size < 2 || buffer_size > 32768) return 0;
     buffer[0] = '\0';
 
     status = RegOpenKeyExA(root, subkey, 0, KEY_QUERY_VALUE, &key);
@@ -68,7 +68,7 @@ unsigned long long fetch_win_get_uptime_ms(void) {
 
 int fetch_win_get_computer_name(char *buffer, size_t buffer_size) {
     DWORD length;
-    if (!buffer || buffer_size < 2 || buffer_size > 0xffffffffu) return 0;
+    if (!buffer || buffer_size < 2 || buffer_size > 32768) return 0;
     length = (DWORD)buffer_size;
     if (!GetComputerNameA(buffer, &length)) {
         buffer[0] = '\0';
