@@ -118,7 +118,7 @@ int fetch_win_render(const fetch_win_info_item *items,int count) {
                     n=snprintf(out+pos,sizeof(out)-(size_t)pos,"   \033[1;36m%-16s\033[0m %s",items[r].label,items[r].value);
                     if(n<0)break;pos+=n;
                 }
-                n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[K\n");
+                n=snprintf(out+pos,sizeof(out)-(size_t)pos,r+1<visible_rows?"\033[K\n":"\033[K");
                 if(n<0)break;pos+=n;
             }
             fetch_win_write_stdout(out,(size_t)pos);
