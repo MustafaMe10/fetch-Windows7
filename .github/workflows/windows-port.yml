@@ -1,0 +1,29 @@
+name: Windows platform layer
+
+on:
+  push:
+    branches: [windows-7-port]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-platform:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
+      - name: Compile Windows 7 API layer
+        shell: cmd
+        run: |
+          cl /nologo /W4 /WX /O2 /D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /c windows\platform.c /Fo:platform.obj
