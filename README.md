@@ -18,7 +18,7 @@ The `windows-7-port` branch adds a native Win32 front end for Windows 7
 collected system information. Drag with the left mouse button to rotate it,
 use the wheel to adjust the rotation, and press a key to exit.
 
-The Windows build accepts `--frames N`, `--duration SECONDS`, `--no-info`,
+Select a built-in Windows logo with `fetch -l windows10` (also `windows7` or `windows11`). The default is `windows7`.\n\nThe Windows build accepts `-l, --logo NAME`, `--frames N`, `--duration SECONDS`, `--no-info`,
 `--rotate-x/y/z`, `--speed N`, `--size N`, and `--depth N`; use `--help` for
 the command summary.
 
@@ -316,7 +316,7 @@ colors
 
 | Flag | Description |
 |------|-------------|
-| `-l`, `--logo <name>` | Use a logo from fastfetch by name |
+| `-l`, `--logo <name>` | Select `windows7`, `windows10`, or `windows11` |
 | `--rotate-x` | Lock rotation to X axis only |
 | `--rotate-y` | Lock rotation to Y axis only |
 | `--rotate-z` | Lock rotation to Z axis only |
