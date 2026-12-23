@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include "system_info.h"
+#include "renderer.h"
 
 #define C_RESET "\033[0m"
 #define C_CYAN  "\033[1;36m"
@@ -22,25 +23,9 @@ static void enable_ansi(void) {
     }
 }
 
-/* Temporary placeholder only. The Aerofyl 3D renderer is not integrated yet. */
-static void print_logo_row(int row) {
-    static const char *logo[] = {
-        " " C_RED "####" C_RESET "  " C_GREEN "####" C_RESET,
-        " " C_RED "####" C_RESET "  " C_GREEN "####" C_RESET,
-        " " C_RED "####" C_RESET "  " C_GREEN "####" C_RESET,
-        "",
-        " " C_BLUE "####" C_RESET "  " C_YELLOW "####" C_RESET,
-        " " C_BLUE "####" C_RESET "  " C_YELLOW "####" C_RESET,
-        " " C_BLUE "####" C_RESET "  " C_YELLOW "####" C_RESET,
-        ""
-    };
-    if (row >= 0 && row < (int)(sizeof(logo) / sizeof(logo[0])))
-        fputs(logo[row], stdout);
-}
-
 int main(void) {
     fetch_win_info_item items[FETCH_WIN_INFO_ITEMS];
-    int count, row, rows;
+    int count;
 
     SetConsoleOutputCP(CP_UTF8);
     enable_ansi();
@@ -51,24 +36,7 @@ int main(void) {
         return 1;
     }
 
-    rows = count + 2;
-    if (rows < 8)
-        rows = 8;
+    return fetch_win_render(items, count);
 
-    for (row = 0; row < rows; ++row) {
-        print_logo_row(row);
-        if (row == 0) {
-            printf("   " C_CYAN "Windows Fetch" C_RESET
-                   "  " C_WHITE "Live system information" C_RESET);
-        } else if (row == 1) {
-            printf("   " C_CYAN "---------------------" C_RESET);
-        } else if (row - 2 < count) {
-            int i = row - 2;
-            printf("   " C_CYAN "%-16s" C_RESET " " C_WHITE "%s" C_RESET,
-                   items[i].label, items[i].value);
-        }
-        putchar('\n');
-    }
-    return 0;
 }
 #endif
