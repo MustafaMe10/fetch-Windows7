@@ -70,11 +70,11 @@ int main(int argc, char **argv) {
             return 0;
         }
         if (strcmp(argv[i], "-l") == 0 || strcmp(argv[i], "--logo") == 0) {
-            if (++i >= argc) { fprintf(stderr, "fetch: -l requires a logo name.\\n"); return 2; }
+            if (++i >= argc) { fprintf(stderr, "fetch: -l requires a logo name.\n"); return 2; }
             if (_stricmp(argv[i], "windows7") == 0 || _stricmp(argv[i], "win7") == 0) logo = "windows7";
             else if (_stricmp(argv[i], "windows10") == 0 || _stricmp(argv[i], "win10") == 0) logo = "windows10";
             else if (_stricmp(argv[i], "windows11") == 0 || _stricmp(argv[i], "win11") == 0) logo = "windows11";
-            else { fprintf(stderr, "fetch: unknown logo: %s (available: windows7, windows10, windows11)\\n", argv[i]); return 2; }
+            else { fprintf(stderr, "fetch: unknown logo: %s (available: windows7, windows10, windows11)\n", argv[i]); return 2; }
             continue;
         }
         if (strcmp(argv[i], "--rotate-x") == 0 ||
