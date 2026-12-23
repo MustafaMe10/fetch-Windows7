@@ -92,7 +92,7 @@ int main(int argc, char **argv) {
         }
         if (strcmp(argv[i], "--depth") == 0) {
             if (++i >= argc || !parse_float(argv[i], &depth, 0.25, 4.0)) {
-                fprintf(stderr, "fetch: --depth must be from 0.25 to 4.0.\\n");
+                fprintf(stderr, "fetch: --depth must be from 0.25 to 4.0.\n");
                 return 2;
             }
             continue;
