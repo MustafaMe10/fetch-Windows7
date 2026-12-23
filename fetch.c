@@ -23,6 +23,11 @@
 #include <ctype.h>
 #include <errno.h>
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+
 #ifdef __APPLE__
 #include <sys/sysctl.h>
 #include <sys/mount.h>
@@ -1619,12 +1624,15 @@ static void gather_kernel(void) {
 }
 
 static void gather_uptime(void) {
-#ifdef __APPLE__
+#ifdef _WIN32
+  /* GetTickCount64 is monotonic and reports time since the last boot. */
+  ULONGLONG total = GetTickCount64() / 1000ULL;
+#elif defined(__APPLE__)
   struct timeval bt;
   size_t len = sizeof(bt);
   if (sysctlbyname("kern.boottime", &bt, &len, NULL, 0) != 0)
     return;
-  double secs = difftime(time(NULL), bt.tv_sec);
+  ULONGLONG total = (ULONGLONG)difftime(time(NULL), bt.tv_sec);
 #else
   FILE *fp = fopen("/proc/uptime", "r");
   if (!fp)
@@ -1633,24 +1641,19 @@ static void gather_uptime(void) {
   if (fscanf(fp, "%lf", &secs) != 1)
     secs = 0;
   fclose(fp);
+  ULONGLONG total = (ULONGLONG)secs;
 #endif
 
-  int total = (int)secs;
-  int days = total / 86400;
-  int hours = (total % 86400) / 3600;
-  int mins = (total % 3600) / 60;
-
+  unsigned long long days = (unsigned long long)(total / 86400ULL);
+  unsigned int hours = (unsigned int)((total / 3600ULL) % 24ULL);
+  unsigned int mins = (unsigned int)((total / 60ULL) % 60ULL);
+  unsigned int secs = (unsigned int)(total % 60ULL);
   char val[128];
   if (days > 0)
-    snprintf(val, sizeof(val), "%d day%s, %d hour%s, %d min%s", days,
-             days == 1 ? "" : "s", hours, hours == 1 ? "" : "s", mins,
-             mins == 1 ? "" : "s");
-  else if (hours > 0)
-    snprintf(val, sizeof(val), "%d hour%s, %d min%s", hours,
-             hours == 1 ? "" : "s", mins, mins == 1 ? "" : "s");
+    snprintf(val, sizeof(val), "%llu day%s, %02u:%02u:%02u", days,
+             days == 1 ? "" : "s", hours, mins, secs);
   else
-    snprintf(val, sizeof(val), "%d min%s", mins, mins == 1 ? "" : "s");
-
+    snprintf(val, sizeof(val), "%02u:%02u:%02u", hours, mins, secs);
   add_info("Uptime", "%s", val);
 }
 
