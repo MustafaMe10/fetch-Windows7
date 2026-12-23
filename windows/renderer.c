@@ -3,6 +3,7 @@
 #include "platform.h"
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define RW 50
@@ -87,6 +88,8 @@ int fetch_win_render(const fetch_win_info_item *items,int count) {
     int dragging=0,lastx=0,lasty=0;
     fetch_input_event ev;
     unsigned long long frames=0;
+    const char *test_value = getenv("FETCH_RENDER_TEST_FRAMES");
+    int test_frames = test_value ? atoi(test_value) : 0;
     model_build();fetch_win_input_start();fetch_win_enable_ansi_if_supported();
     fetch_win_write_stdout("\033[?25l",6);
     for(;;) {
@@ -114,7 +117,9 @@ int fetch_win_render(const fetch_win_info_item *items,int count) {
         }
         if(!dragging){a+=0.018f;b+=0.027f;c+=0.009f;}
         fetch_win_sleep_ms(50);
-        frames++;if(frames>100000000ULL)frames=0;
+        frames++;
+        if(test_frames>0 && frames >= (unsigned long long)test_frames) goto finished;
+        if(frames>100000000ULL)frames=0;
     }
 finished:
     fetch_win_input_stop();
