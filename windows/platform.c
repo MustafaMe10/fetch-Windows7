@@ -217,13 +217,21 @@ int fetch_win_monotonic_time(double *seconds) {
 }
 
 static int write_console_text(HANDLE output, const char *text, size_t length) {
+    char translated[1024];
     while (length > 0) {
+        size_t used = 0, consumed = 0;
         DWORD written = 0;
-        DWORD chunk = length > 0x7fffffffU ? 0x7fffffffU : (DWORD)length;
-        if (!WriteConsoleA(output, text, chunk, &written, NULL) || written == 0)
+        while (consumed < length && used + 2 < sizeof(translated)) {
+            char ch = text[consumed++];
+            if (ch == '\\n' && (consumed < 2 || text[consumed - 2] != '\\r'))
+                translated[used++] = '\\r';
+            translated[used++] = ch;
+        }
+        if (!WriteConsoleA(output, translated, (DWORD)used, &written, NULL) ||
+            written != used)
             return 0;
-        text += written;
-        length -= written;
+        text += consumed;
+        length -= consumed;
     }
     return 1;
 }
