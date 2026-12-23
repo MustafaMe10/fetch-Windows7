@@ -3,7 +3,7 @@
 #include <stdio.h>
 
 static int fail_test(int stage) {
-    fprintf(stderr, "Win32 platform test failed at stage %d\\n", stage);
+    fprintf(stderr, "Win32 platform test failed at stage %d\n", stage);
     return stage;
 }
 
