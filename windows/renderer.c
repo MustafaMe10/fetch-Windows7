@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define RW 50
-#define RH 26
+#define RH 24
 #define MW 30
 #define MH 18
 #define MAX_POINTS 9000
@@ -87,14 +87,22 @@ int fetch_win_render(const fetch_win_info_item *items,int count) {
     float a=-0.25f,b=0,c=0;
     int dragging=0,lastx=0,lasty=0;
     fetch_input_event ev;
+    fetch_terminal_size term_size;
+    int visible_rows=RH;
     unsigned long long frames=0;
     const char *test_value = getenv("FETCH_RENDER_TEST_FRAMES");
     int test_frames = test_value ? atoi(test_value) : 0;
-    model_build();fetch_win_input_start();fetch_win_enable_ansi_if_supported();
+    model_build();
+    if(fetch_win_get_terminal_size(&term_size) && term_size.rows > 1 && term_size.rows <= RH + 1)
+        visible_rows=term_size.rows-1;
+    fetch_win_input_start();fetch_win_enable_ansi_if_supported();
     fetch_win_write_stdout("\033[?25l",6);
     for(;;) {
         while(fetch_win_poll_input(&ev)) {
             if(ev.type==4&&ev.key_down) goto finished;
+            if(ev.type==5 && fetch_win_get_terminal_size(&term_size) && term_size.rows > 1)
+                visible_rows=term_size.rows-1;
+            if(visible_rows>RH) visible_rows=RH;
             if(ev.type==2&&ev.button==1){dragging=ev.button_down;lastx=ev.x;lasty=ev.y;}
             else if(ev.type==1&&dragging){b+=(float)(ev.x-lastx)*0.025f;a+=(float)(ev.y-lasty)*0.025f;lastx=ev.x;lasty=ev.y;}
             else if(ev.type==3)b+=ev.wheel_delta>0?0.08f:-0.08f;
@@ -103,7 +111,7 @@ int fetch_win_render(const fetch_win_info_item *items,int count) {
         {
             int pos=snprintf(out,sizeof(out),"\033[H\033[1;36mAerofyl Fetch\033[0m  \033[1;37mWindows system\033[0m\n");
             int r;
-            for(r=0;r<RH&&pos<(int)sizeof(out)-512;r++) {
+            for(r=0;r<visible_rows&&pos<(int)sizeof(out)-512;r++) {
                 int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[1;36m%s\033[0m",frame[r]);
                 if(n<0)break;pos+=n;
                 if(r<count) {
