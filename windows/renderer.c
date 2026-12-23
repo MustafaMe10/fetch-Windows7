@@ -133,7 +133,7 @@ int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,d
                 int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[1;36m%s\033[0m",frame[r]);
                 if(n<0)break;pos+=n;
                 if(r<count) {
-                    n=snprintf(out+pos,sizeof(out)-(size_t)pos,"   \\033[1;36m%-16s\\033[0m %.24s",items[r].label,items[r].value);
+                    n=snprintf(out+pos,sizeof(out)-(size_t)pos,"   \033[1;36m%-16s\033[0m %.24s",items[r].label,items[r].value);
                     if(n<0)break;pos+=n;
                 }
                 n=snprintf(out+pos,sizeof(out)-(size_t)pos,r+1<visible_rows?"\033[K\n":"\033[K");
