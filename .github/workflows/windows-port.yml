@@ -56,6 +56,13 @@ jobs:
           fetch.exe --duration 0.15 > duration-test.txt
           if errorlevel 1 exit /b 1
           findstr /c:"Aerofyl Fetch" duration-test.txt
+          fetch.exe -l windows10 --frames 2 > windows10-test.txt
+          if errorlevel 1 exit /b 1
+          findstr /c:"Aerofyl Fetch" windows10-test.txt
+          fetch.exe --logo windows11 --frames 2 > windows11-test.txt
+          if errorlevel 1 exit /b 1
+          fetch.exe -l unknown --frames 1 >nul 2>nul
+          if not errorlevel 2 exit /b 1
           fetch.exe --no-info --frames 1 > no-info-test.txt
           if errorlevel 1 exit /b 1
           fetch.exe --frames 2 --rotate-z --speed 1.5 --size 1.2 --depth 1.5 > options-test.txt
