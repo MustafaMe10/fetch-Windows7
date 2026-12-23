@@ -26,8 +26,7 @@ jobs:
       - name: Compile Windows 7 API layer
         shell: cmd
         run: |
-          cl /nologo /W4 /WX /O2 /D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /c windows\platform.c /Fo:platform.obj
-          cl /nologo /W4 /WX /O2 /MT /D_WIN32_WINNT=0x0601 /DWINVER=0x0601 windows\main.c windows\system_info.c /Fe:fetch.exe advapi32.lib user32.lib
+          cl /nologo /W4 /WX /O2 /MT /D_WIN32_WINNT=0x0601 /DWINVER=0x0601 windows\main.c windows\system_info.c windows\platform.c /Fe:fetch.exe advapi32.lib user32.lib
       - name: Upload Windows executable
         uses: actions/upload-artifact@v4
         with:
