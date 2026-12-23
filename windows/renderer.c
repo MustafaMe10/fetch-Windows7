@@ -27,7 +27,7 @@ static BOOL WINAPI renderer_control_handler(DWORD control_type) {
     return FALSE;
 }
 
-static int pixel(int r,int c) {
+static int pixel(int r,int c,const char *logo) {
     int top = r < 8, y = top ? r : r - 10;
     int skew = y / 4;
     if (r < 0 || r >= MH || y < 0 || y >= 8) return 0;
@@ -42,19 +42,19 @@ static void point_add(float x,float y,float z,float nx,float ny,float nz) {
     cloud[cloud_count].nx=nx/n; cloud[cloud_count].ny=ny/n; cloud[cloud_count].nz=nz/n;
     cloud_count++;
 }
-static void model_build(float size,float depth) {
+static void model_build(float size,float depth,const char *logo) {
     int r,c,k;
     cloud_count=0;
-    for(r=0;r<MH;r++) for(c=0;c<MW;c++) if(pixel(r,c)) {
+    for(r=0;r<MH;r++) for(c=0;c<MW;c++) if(pixel(r,c,logo)) {
         float x=((float)c-13.0f)*0.085f*size, y=(8.5f-(float)r)*0.085f*size;
         point_add(x,y,-0.25f*depth,0,0,-1);
         point_add(x,y, 0.25f*depth,0,0, 1);
         for(k=1;k<6;k++) {
             float z=((float)k/6.0f-0.5f)*0.5f*depth;
-            if(!pixel(r,c-1)) point_add(x-0.04f,y,z,-1,0,0);
-            if(!pixel(r,c+1)) point_add(x+0.04f,y,z,1,0,0);
-            if(!pixel(r-1,c)) point_add(x,y+0.04f,z,0,1,0);
-            if(!pixel(r+1,c)) point_add(x,y-0.04f,z,0,-1,0);
+            if(!pixel(r,c-1,logo)) point_add(x-0.04f,y,z,-1,0,0);
+            if(!pixel(r,c+1,logo)) point_add(x+0.04f,y,z,1,0,0);
+            if(!pixel(r-1,c,logo)) point_add(x,y+0.04f,z,0,1,0);
+            if(!pixel(r+1,c,logo)) point_add(x,y-0.04f,z,0,-1,0);
         }
     }
 }
@@ -92,7 +92,7 @@ static void frame_render(float a,float b,float c,char frame[RH][RW+1]) {
         frame[y][x]=ramp[shade];
     }
 }
-int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,double duration,int rotation_mask,float speed,float size,float depth) {
+int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,double duration,int rotation_mask,float speed,float size,float depth,const char *logo) {
     char frame[RH][RW+1],out[16000];
     fetch_win_info_item live_items[FETCH_WIN_INFO_ITEMS];
     float a=-0.25f,b=0,c=0;
@@ -108,7 +108,7 @@ int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,d
     if(duration>0.0 && !fetch_win_monotonic_time(&start_time)) return 1;
     if(count>FETCH_WIN_INFO_ITEMS) count=FETCH_WIN_INFO_ITEMS;
     if(count>0) { memcpy(live_items,items,(size_t)count*sizeof(live_items[0])); items=live_items; }
-    model_build(size,depth);
+    model_build(size,depth,logo);
     InterlockedExchange(&stop_requested, 0);
     SetConsoleCtrlHandler(renderer_control_handler, TRUE);
     if(fetch_win_get_terminal_size(&term_size) && term_size.rows > 1 && term_size.rows <= RH + 1)
