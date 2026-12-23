@@ -43,7 +43,7 @@ jobs:
       - name: Smoke test animated renderer
         shell: cmd
         run: |
-          set FETCH_RENDER_TEST_FRAMES=3
+          set FETCH_RENDER_TEST_FRAMES=21
           fetch.exe > renderer-smoke-test.txt
           if errorlevel 1 exit /b 1
           findstr /c:"Aerofyl Fetch" renderer-smoke-test.txt
