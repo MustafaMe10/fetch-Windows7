@@ -6,6 +6,9 @@
 #include <stdio.h>
 #include <string.h>
 
+static DWORD saved_input_mode;
+static int input_mode_saved;
+
 static int copy_registry_string(HKEY root, const char *subkey,
                                 const char *value_name,
                                 char *buffer, size_t buffer_size) {
@@ -95,6 +98,77 @@ int fetch_win_enable_ansi_if_supported(void) {
     if (SetConsoleMode(output, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING))
         return 1;
 #endif
+    return 0;
+}
+
+int fetch_win_input_start(void) {
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD mode;
+    if (input == INVALID_HANDLE_VALUE || input == NULL) return 0;
+    if (!GetConsoleMode(input, &mode)) return 0;
+    if (!input_mode_saved) {
+        saved_input_mode = mode;
+        input_mode_saved = 1;
+    }
+    mode |= ENABLE_MOUSE_INPUT | ENABLE_WINDOW_INPUT | ENABLE_EXTENDED_FLAGS;
+    mode &= ~ENABLE_QUICK_EDIT_MODE;
+    if (!SetConsoleMode(input, mode)) return 0;
+    return 1;
+}
+
+void fetch_win_input_stop(void) {
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    if (input_mode_saved && input != INVALID_HANDLE_VALUE && input != NULL)
+        SetConsoleMode(input, saved_input_mode);
+    input_mode_saved = 0;
+}
+
+int fetch_win_poll_input(fetch_input_event *event) {
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    INPUT_RECORD record;
+    DWORD available = 0, read_count = 0;
+    if (!event || input == INVALID_HANDLE_VALUE || input == NULL) return 0;
+    if (!GetNumberOfConsoleInputEvents(input, &available) || available == 0)
+        return 0;
+    while (available-- > 0) {
+        if (!ReadConsoleInputA(input, &record, 1, &read_count) || read_count != 1)
+            return 0;
+        ZeroMemory(event, sizeof(*event));
+        if (record.EventType == MOUSE_EVENT) {
+            const MOUSE_EVENT_RECORD *mouse = &record.Event.MouseEvent;
+            event->x = mouse->dwMousePosition.X;
+            event->y = mouse->dwMousePosition.Y;
+            if (mouse->dwEventFlags == MOUSE_MOVED) {
+                event->type = 1;
+                return 1;
+            }
+            if (mouse->dwEventFlags == MOUSE_WHEELED ||
+                mouse->dwEventFlags == MOUSE_HWHEELED) {
+                event->type = 3;
+                event->wheel_delta = (short)HIWORD(mouse->dwButtonState);
+                return 1;
+            }
+            if (mouse->dwEventFlags == 0) {
+                if (mouse->dwButtonState & FROM_LEFT_1ST_BUTTON_PRESSED)
+                    event->button = 1;
+                else if (mouse->dwButtonState & RIGHTMOST_BUTTON_PRESSED)
+                    event->button = 2;
+                else if (mouse->dwButtonState & FROM_LEFT_2ND_BUTTON_PRESSED)
+                    event->button = 3;
+                if (event->button) {
+                    event->type = 2;
+                    return 1;
+                }
+            }
+        } else if (record.EventType == KEY_EVENT &&
+                   record.Event.KeyEvent.bKeyDown) {
+            event->type = 4;
+            event->key_down = 1;
+            event->key_code = (int)record.Event.KeyEvent.uChar.AsciiChar;
+            return 1;
+        }
+        if (!GetNumberOfConsoleInputEvents(input, &available)) return 0;
+    }
     return 0;
 }
 
