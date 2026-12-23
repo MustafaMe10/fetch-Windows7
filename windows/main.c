@@ -6,8 +6,8 @@
 
 #define C_RESET "\033[0m"
 #define C_CYAN  "\033[1;36m"
-#define C_GREEN "\033[1;32m"
 #define C_RED   "\033[1;31m"
+#define C_GREEN "\033[1;32m"
 #define C_YELLOW "\033[1;33m"
 #define C_BLUE  "\033[1;34m"
 #define C_WHITE "\033[1;37m"
@@ -22,8 +22,7 @@ static void enable_ansi(void) {
     }
 }
 
-/* Fastfetch-style two-column layout. The original 3D renderer will replace
-   this temporary logo without changing the information-column layout. */
+/* Temporary placeholder only. The Aerofyl 3D renderer is not integrated yet. */
 static void print_logo_row(int row) {
     static const char *logo[] = {
         " " C_RED "####" C_RESET "  " C_GREEN "####" C_RESET,
@@ -42,8 +41,10 @@ static void print_logo_row(int row) {
 int main(void) {
     fetch_win_info_item items[FETCH_WIN_INFO_ITEMS];
     int count, row, rows;
+
     SetConsoleOutputCP(CP_UTF8);
     enable_ansi();
+
     count = fetch_win_collect_system_info(items, FETCH_WIN_INFO_ITEMS);
     if (!count) {
         fprintf(stderr, "fetch: could not collect system information.\n");
@@ -51,11 +52,14 @@ int main(void) {
     }
 
     rows = count + 2;
-    if (rows < 8) rows = 8;
+    if (rows < 8)
+        rows = 8;
+
     for (row = 0; row < rows; ++row) {
         print_logo_row(row);
         if (row == 0) {
-            printf("   " C_CYAN "Windows Fetch" C_RESET "  " C_WHITE "Live system information" C_RESET);
+            printf("   " C_CYAN "Windows Fetch" C_RESET
+                   "  " C_WHITE "Live system information" C_RESET);
         } else if (row == 1) {
             printf("   " C_CYAN "---------------------" C_RESET);
         } else if (row - 2 < count) {
