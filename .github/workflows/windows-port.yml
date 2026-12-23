@@ -44,12 +44,12 @@ jobs:
           if errorlevel 1 exit /b 1
           findstr /c:"Aerofyl Fetch" duration-test.txt
           fetch.exe --no-info --frames 1 > no-info-test.txt
+          if errorlevel 1 exit /b 1
           fetch.exe --frames 2 --rotate-z --speed 1.5 --size 1.2 --depth 1.5 > options-test.txt
           if errorlevel 1 exit /b 1
           findstr /c:"Aerofyl Fetch" options-test.txt
           fetch.exe --speed invalid >nul 2>nul
           if not errorlevel 2 exit /b 1
-          if errorlevel 1 exit /b 1
           findstr /c:"Aerofyl Fetch" no-info-test.txt
           fetch.exe --frames invalid >nul 2>nul
           if not errorlevel 2 exit /b 1
