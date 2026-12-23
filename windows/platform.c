@@ -109,4 +109,29 @@ int fetch_win_read_key(void) {
 void fetch_win_sleep_ms(unsigned int milliseconds) {
     Sleep((DWORD)milliseconds);
 }
+
+int fetch_win_monotonic_time(double *seconds) {
+    LARGE_INTEGER counter, frequency;
+    if (!seconds || !QueryPerformanceFrequency(&frequency) ||
+        !QueryPerformanceCounter(&counter) || frequency.QuadPart <= 0)
+        return 0;
+    *seconds = (double)counter.QuadPart / (double)frequency.QuadPart;
+    return 1;
+}
+
+int fetch_win_write_stdout(const void *buffer, size_t length) {
+    const char *p = (const char *)buffer;
+    HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (!buffer || output == INVALID_HANDLE_VALUE || output == NULL)
+        return 0;
+    while (length > 0) {
+        DWORD chunk = length > 0x7fffffffU ? 0x7fffffffU : (DWORD)length;
+        DWORD written = 0;
+        if (!WriteFile(output, p, chunk, &written, NULL) || written == 0)
+            return 0;
+        p += written;
+        length -= written;
+    }
+    return 1;
+}
 #endif
