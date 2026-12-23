@@ -26,7 +26,7 @@ jobs:
       - name: Compile Windows 7 API layer
         shell: cmd
         run: |
-          cl /nologo /W4 /WX /O2 /MT /D_WIN32_WINNT=0x0601 /DWINVER=0x0601 windows\main.c windows\system_info.c windows\platform.c windows\renderer.c /Fe:fetch.exe advapi32.lib user32.lib
+          cl /nologo /W4 /WX /O2 /MT /D_WIN32_WINNT=0x0601 /DWINVER=0x0601 windows\main.c windows\system_info.c windows\platform.c windows\renderer.c /Fe:fetch.exe advapi32.lib user32.lib /link /SUBSYSTEM:CONSOLE,6.01
       - name: Smoke test animated renderer
         shell: cmd
         run: |
