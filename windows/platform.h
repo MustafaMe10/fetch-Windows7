@@ -12,6 +12,16 @@ typedef struct {
 } fetch_terminal_size;
 
 typedef struct {
+    int type;       /* 1=mouse move, 2=button, 3=wheel, 4=key */
+    int x;
+    int y;
+    int button;     /* 1=left, 2=right, 3=middle */
+    int wheel_delta;
+    int key_code;
+    int key_down;
+} fetch_input_event;
+
+typedef struct {
     unsigned long long total_bytes;
     unsigned long long available_bytes;
     unsigned long long used_bytes;
@@ -24,6 +34,9 @@ unsigned long long fetch_win_get_uptime_ms(void);
 int fetch_win_get_computer_name(char *buffer, size_t buffer_size);
 int fetch_win_get_cpu_name(char *buffer, size_t buffer_size);
 int fetch_win_enable_ansi_if_supported(void);
+int fetch_win_input_start(void);
+void fetch_win_input_stop(void);
+int fetch_win_poll_input(fetch_input_event *event);
 int fetch_win_key_available(void);
 int fetch_win_read_key(void);
 void fetch_win_sleep_ms(unsigned int milliseconds);
