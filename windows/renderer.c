@@ -82,7 +82,7 @@ static void frame_render(float a,float b,float c,char frame[RH][RW+1]) {
         frame[y][x]=ramp[shade];
     }
 }
-int fetch_win_render(const fetch_win_info_item *items,int count) {
+int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,double duration) {
     char frame[RH][RW+1],out[16000];
     float a=-0.25f,b=0,c=0;
     int dragging=0,lastx=0,lasty=0;
@@ -92,12 +92,17 @@ int fetch_win_render(const fetch_win_info_item *items,int count) {
     unsigned long long frames=0;
     const char *test_value = getenv("FETCH_RENDER_TEST_FRAMES");
     int test_frames = test_value ? atoi(test_value) : 0;
+    double start_time = 0.0, now_time = 0.0;
+    if(test_frames>0) max_frames=test_frames;
+    if(duration>0.0 && !fetch_win_monotonic_time(&start_time)) return 1;
     model_build();
     if(fetch_win_get_terminal_size(&term_size) && term_size.rows > 1 && term_size.rows <= RH + 1)
         visible_rows=term_size.rows-1;
     fetch_win_input_start();fetch_win_enable_ansi_if_supported();
     fetch_win_write_stdout("\033[?25l",6);
     for(;;) {
+        if(duration>0.0 && (!fetch_win_monotonic_time(&now_time) || now_time-start_time>=duration))
+            goto finished;
         while(fetch_win_poll_input(&ev)) {
             if(ev.type==4&&ev.key_down) goto finished;
             if(ev.type==5 && fetch_win_get_terminal_size(&term_size) && term_size.rows > 1)
@@ -126,7 +131,7 @@ int fetch_win_render(const fetch_win_info_item *items,int count) {
         if(!dragging){a+=0.018f;b+=0.027f;c+=0.009f;}
         fetch_win_sleep_ms(50);
         frames++;
-        if(test_frames>0 && frames >= (unsigned long long)test_frames) goto finished;
+        if(max_frames>0 && frames >= (unsigned long long)max_frames) goto finished;
         if(frames>100000000ULL)frames=0;
     }
 finished:
