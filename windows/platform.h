@@ -16,6 +16,7 @@ typedef struct {
     int x;
     int y;
     int button;     /* 1=left, 2=right, 3=middle */
+    int button_down;
     int wheel_delta;
     int key_code;
     int key_down;
