@@ -16,6 +16,10 @@ int main(void) {
     INPUT_RECORD record;
     fetch_input_event event;
     DWORD mode;
+    fetch_memory_info memory;
+    fetch_terminal_size terminal;
+    char computer_name[256], cpu_name[256];
+    double monotonic_seconds;
 
     FreeConsole();
     if (!AllocConsole())
@@ -26,6 +30,20 @@ int main(void) {
         return 2;
     if (!fetch_win_input_start())
         return 3;
+    if (!fetch_win_get_memory(&memory) || memory.total_bytes == 0 ||
+        memory.available_bytes > memory.total_bytes)
+        return 9;
+    if (!fetch_win_get_terminal_size(&terminal) || terminal.rows <= 0 ||
+        terminal.columns <= 0)
+        return 10;
+    if (!fetch_win_get_computer_name(computer_name, sizeof(computer_name)) ||
+        computer_name[0] == '\\0')
+        return 11;
+    if (!fetch_win_get_cpu_name(cpu_name, sizeof(cpu_name)) || cpu_name[0] == '\\0')
+        return 12;
+    if (!fetch_win_monotonic_time(&monotonic_seconds) || monotonic_seconds <= 0.0 ||
+        fetch_win_get_uptime_ms() == 0)
+        return 13;
 
     ZeroMemory(&record, sizeof(record));
     record.EventType = MOUSE_EVENT;
