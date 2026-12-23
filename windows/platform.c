@@ -216,11 +216,148 @@ int fetch_win_monotonic_time(double *seconds) {
     return 1;
 }
 
+static int write_console_text(HANDLE output, const char *text, size_t length) {
+    while (length > 0) {
+        DWORD written = 0;
+        DWORD chunk = length > 0x7fffffffU ? 0x7fffffffU : (DWORD)length;
+        if (!WriteConsoleA(output, text, chunk, &written, NULL) || written == 0)
+            return 0;
+        text += written;
+        length -= written;
+    }
+    return 1;
+}
+
+static WORD ansi_color_attribute(int code, WORD current) {
+    static const WORD colors[8] = {
+        0, FOREGROUND_RED, FOREGROUND_GREEN,
+        FOREGROUND_RED | FOREGROUND_GREEN,
+        FOREGROUND_BLUE, FOREGROUND_RED | FOREGROUND_BLUE,
+        FOREGROUND_GREEN | FOREGROUND_BLUE,
+        FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE
+    };
+    if (code >= 30 && code <= 37)
+        return (WORD)((current & (BACKGROUND_RED | BACKGROUND_GREEN |
+                                  BACKGROUND_BLUE | BACKGROUND_INTENSITY)) |
+                      colors[code - 30]);
+    if (code >= 90 && code <= 97)
+        return (WORD)((current & (BACKGROUND_RED | BACKGROUND_GREEN |
+                                  BACKGROUND_BLUE | BACKGROUND_INTENSITY)) |
+                      colors[code - 90] | FOREGROUND_INTENSITY);
+    if (code == 39)
+        return (WORD)((current & (BACKGROUND_RED | BACKGROUND_GREEN |
+                                  BACKGROUND_BLUE | BACKGROUND_INTENSITY)) |
+                      (FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE));
+    if (code == 1)
+        return (WORD)(current | FOREGROUND_INTENSITY);
+    if (code == 22)
+        return (WORD)(current & ~FOREGROUND_INTENSITY);
+    if (code == 0)
+        return FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE;
+    return current;
+}
+
+/* Translate the small ANSI subset used by the renderer when running in the
+   Windows 7 console. ConEmu and other VT terminals receive the bytes intact. */
+static int write_legacy_console(HANDLE output, const char *text, size_t length) {
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    WORD attributes = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE;
+    size_t i = 0, start = 0;
+    if (GetConsoleScreenBufferInfo(output, &info))
+        attributes = info.wAttributes;
+    while (i < length) {
+        if ((unsigned char)text[i] != 0x1b || i + 1 >= length ||
+            text[i + 1] != '[') {
+            i++;
+            continue;
+        }
+        if (i > start && !write_console_text(output, text + start, i - start))
+            return 0;
+        i += 2;
+        if (i < length && text[i] == '?') {
+            while (i < length && ((text[i] >= '0' && text[i] <= '9') ||
+                                  text[i] == ';' || text[i] == '?')) i++;
+            if (i < length) i++;
+            start = i;
+            continue;
+        }
+        {
+            int values[4] = {0, 0, 0, 0};
+            int count = 0, value = 0, have_value = 0;
+            char command = 0;
+            while (i < length) {
+                char ch = text[i++];
+                if (ch >= '0' && ch <= '9') {
+                    value = value * 10 + (ch - '0');
+                    have_value = 1;
+                } else if (ch == ';') {
+                    if (count < 4) values[count++] = have_value ? value : 0;
+                    value = 0;
+                    have_value = 0;
+                } else {
+                    if (count < 4) values[count++] = have_value ? value : 0;
+                    command = ch;
+                    break;
+                }
+            }
+            if (command == 'm') {
+                int k;
+                for (k = 0; k < count; k++)
+                    attributes = ansi_color_attribute(values[k], attributes);
+                SetConsoleTextAttribute(output, attributes);
+            } else if (command == 'H' || command == 'f') {
+                COORD pos;
+                pos.X = 0; pos.Y = 0;
+                SetConsoleCursorPosition(output, pos);
+            } else if (command == 'J' && count && values[0] == 2) {
+                DWORD cells, done;
+                COORD home = {0, 0};
+                if (GetConsoleScreenBufferInfo(output, &info)) {
+                    cells = (DWORD)info.dwSize.X * (DWORD)info.dwSize.Y;
+                    FillConsoleOutputCharacterA(output, ' ', cells, home, &done);
+                    FillConsoleOutputAttribute(output, attributes, cells, home, &done);
+                    SetConsoleCursorPosition(output, home);
+                }
+            } else if (command == 'K') {
+                DWORD done;
+                COORD pos;
+                if (GetConsoleScreenBufferInfo(output, &info)) {
+                    pos = info.dwCursorPosition;
+                    FillConsoleOutputCharacterA(output, ' ',
+                        (DWORD)(info.dwSize.X - pos.X), pos, &done);
+                    FillConsoleOutputAttribute(output, attributes,
+                        (DWORD)(info.dwSize.X - pos.X), pos, &done);
+                }
+            }
+        }
+        start = i;
+    }
+    if (start < length && !write_console_text(output, text + start, length - start))
+        return 0;
+    return 1;
+}
+
 int fetch_win_write_stdout(const void *buffer, size_t length) {
     const char *p = (const char *)buffer;
     HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD mode;
     if (!buffer || output == INVALID_HANDLE_VALUE || output == NULL)
         return 0;
+    if (GetConsoleMode(output, &mode)) {
+        if (fetch_win_enable_ansi_if_supported()) {
+            size_t offset = 0;
+            while (offset < length) {
+                DWORD written = 0;
+                DWORD chunk = length - offset > 0x7fffffffU
+                                  ? 0x7fffffffU : (DWORD)(length - offset);
+                if (!WriteFile(output, p + offset, chunk, &written, NULL) || !written)
+                    return 0;
+                offset += written;
+            }
+            return 1;
+        }
+        return write_legacy_console(output, p, length);
+    }
     while (length > 0) {
         DWORD chunk = length > 0x7fffffffU ? 0x7fffffffU : (DWORD)length;
         DWORD written = 0;
