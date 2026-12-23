@@ -11,6 +11,24 @@ system utilities. Works on Linux and macOS.
 
 Based on [gentoo.c](https://github.com/areofyl/gentoo.c).
 
+## Windows 7 port
+
+The `windows-7-port` branch adds a native Win32 front end for Windows 7
+(x86 and x64). It renders an animated, shaded 3D Windows logo beside the
+collected system information. Drag with the left mouse button to rotate it,
+use the wheel to adjust the rotation, and press a key to exit.
+
+The Windows build uses Win32 APIs for system information, timing, console
+input, mouse events, and output. ConEmu is supported, but is not required;
+the classic Windows console has a built-in ANSI compatibility path.
+
+Windows builds are compiled for both architectures and run a short automated
+renderer smoke test in GitHub Actions. Downloadable test builds are attached
+to the [Windows port workflow runs](https://github.com/MustafaMe10/fetch-Windows7/actions/workflows/windows-port.yml).
+
+This is a Windows-specific renderer front end; not every Linux/macOS command
+line option or configuration feature has been ported yet.
+
 ## Build & run
 
 ```
