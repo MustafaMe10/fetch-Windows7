@@ -136,6 +136,12 @@ int fetch_win_poll_input(fetch_input_event *event) {
         if (!ReadConsoleInputA(input, &record, 1, &read_count) || read_count != 1)
             return 0;
         ZeroMemory(event, sizeof(*event));
+        if (record.EventType == WINDOW_BUFFER_SIZE_EVENT) {
+            event->type = 5;
+            event->columns = (int)record.Event.WindowBufferSizeEvent.dwSize.X;
+            event->rows = (int)record.Event.WindowBufferSizeEvent.dwSize.Y;
+            return 1;
+        }
         if (record.EventType == MOUSE_EVENT) {
             const MOUSE_EVENT_RECORD *mouse = &record.Event.MouseEvent;
             {
