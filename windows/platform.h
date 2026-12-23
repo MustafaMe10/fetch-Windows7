@@ -20,6 +20,8 @@ typedef struct {
     int wheel_delta;
     int key_code;
     int key_down;
+    int rows;
+    int columns;
 } fetch_input_event;
 
 typedef struct {
