@@ -27,3 +27,4 @@ jobs:
         shell: cmd
         run: |
           cl /nologo /W4 /WX /O2 /D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /c windows\platform.c /Fo:platform.obj
+          cl /nologo /W4 /WX /O2 /D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /c windows\system_info.c /Fo:system_info.obj
