@@ -28,5 +28,9 @@ int fetch_win_key_available(void);
 int fetch_win_read_key(void);
 void fetch_win_sleep_ms(unsigned int milliseconds);
 
+/* Renderer primitives: monotonic clock, buffered console output and sizing. */
+int fetch_win_monotonic_time(double *seconds);
+int fetch_win_write_stdout(const void *buffer, size_t length);
+
 #endif
 #endif
