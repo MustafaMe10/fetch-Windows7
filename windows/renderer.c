@@ -6,7 +6,7 @@
 #include <string.h>
 
 #define RW 50
-#define RH 20
+#define RH 26
 #define MW 30
 #define MH 18
 #define MAX_POINTS 9000
@@ -82,7 +82,7 @@ static void frame_render(float a,float b,float c,char frame[RH][RW+1]) {
     }
 }
 int fetch_win_render(const fetch_win_info_item *items,int count) {
-    char frame[RH][RW+1],out[12000];
+    char frame[RH][RW+1],out[16000];
     float a=-0.25f,b=0,c=0;
     int dragging=0,lastx=0,lasty=0;
     fetch_input_event ev;
