@@ -94,6 +94,7 @@ static void frame_render(float a,float b,float c,char frame[RH][RW+1]) {
 }
 int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,double duration,int rotation_mask,float speed,float size,float depth) {
     char frame[RH][RW+1],out[16000];
+    fetch_win_info_item live_items[FETCH_WIN_INFO_ITEMS];
     float a=-0.25f,b=0,c=0;
     int dragging=0,lastx=0,lasty=0;
     fetch_input_event ev;
@@ -105,6 +106,8 @@ int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,d
     double start_time = 0.0, now_time = 0.0;
     if(test_frames>0) max_frames=test_frames;
     if(duration>0.0 && !fetch_win_monotonic_time(&start_time)) return 1;
+    if(count>FETCH_WIN_INFO_ITEMS) count=FETCH_WIN_INFO_ITEMS;
+    if(count>0) { memcpy(live_items,items,(size_t)count*sizeof(live_items[0])); items=live_items; }
     model_build(size,depth);
     InterlockedExchange(&stop_requested, 0);
     SetConsoleCtrlHandler(renderer_control_handler, TRUE);
@@ -116,6 +119,10 @@ int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,d
         if(InterlockedCompareExchange(&stop_requested, 0, 0)) goto finished;
         if(duration>0.0 && (!fetch_win_monotonic_time(&now_time) || now_time-start_time>=duration))
             goto finished;
+        if(count>0 && frames>0 && frames%20ULL==0) {
+            int refreshed=fetch_win_collect_system_info(live_items,FETCH_WIN_INFO_ITEMS);
+            if(refreshed>0) count=refreshed;
+        }
         while(fetch_win_poll_input(&ev)) {
             if(ev.type==4&&ev.key_down) goto finished;
             if(ev.type==5 && fetch_win_get_terminal_size(&term_size) && term_size.rows > 1)
