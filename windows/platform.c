@@ -1,0 +1,112 @@
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include "platform.h"
+
+#include <conio.h>
+#include <stdio.h>
+#include <string.h>
+
+static int copy_registry_string(HKEY root, const char *subkey,
+                                const char *value_name,
+                                char *buffer, size_t buffer_size) {
+    HKEY key;
+    DWORD type = 0;
+    DWORD bytes;
+    LONG status;
+
+    if (!buffer || buffer_size == 0) return 0;
+    buffer[0] = '\0';
+
+    status = RegOpenKeyExA(root, subkey, 0, KEY_QUERY_VALUE, &key);
+    if (status != ERROR_SUCCESS) return 0;
+
+    bytes = (DWORD)buffer_size;
+    status = RegQueryValueExA(key, value_name, NULL, &type,
+                              (LPBYTE)buffer, &bytes);
+    RegCloseKey(key);
+
+    if (status != ERROR_SUCCESS || (type != REG_SZ && type != REG_EXPAND_SZ)) {
+        buffer[0] = '\0';
+        return 0;
+    }
+    buffer[buffer_size - 1] = '\0';
+    return buffer[0] != '\0';
+}
+
+int fetch_win_get_terminal_size(fetch_terminal_size *size) {
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    HANDLE output;
+    if (!size) return 0;
+
+    output = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (output == INVALID_HANDLE_VALUE || output == NULL) return 0;
+    if (!GetConsoleScreenBufferInfo(output, &info)) return 0;
+
+    size->columns = (int)(info.srWindow.Right - info.srWindow.Left + 1);
+    size->rows = (int)(info.srWindow.Bottom - info.srWindow.Top + 1);
+    return size->columns > 0 && size->rows > 0;
+}
+
+int fetch_win_get_memory(fetch_memory_info *memory) {
+    MEMORYSTATUSEX status;
+    if (!memory) return 0;
+
+    ZeroMemory(&status, sizeof(status));
+    status.dwLength = sizeof(status);
+    if (!GlobalMemoryStatusEx(&status)) return 0;
+
+    memory->total_bytes = status.ullTotalPhys;
+    memory->available_bytes = status.ullAvailPhys;
+    memory->used_bytes = status.ullTotalPhys - status.ullAvailPhys;
+    return 1;
+}
+
+unsigned long long fetch_win_get_uptime_ms(void) {
+    /* GetTickCount64 is available starting with Windows Vista. */
+    return (unsigned long long)GetTickCount64();
+}
+
+int fetch_win_get_computer_name(char *buffer, size_t buffer_size) {
+    DWORD length;
+    if (!buffer || buffer_size < 2 || buffer_size > 0xffffffffu) return 0;
+    length = (DWORD)buffer_size;
+    if (!GetComputerNameA(buffer, &length)) {
+        buffer[0] = '\0';
+        return 0;
+    }
+    return 1;
+}
+
+int fetch_win_get_cpu_name(char *buffer, size_t buffer_size) {
+    return copy_registry_string(
+        HKEY_LOCAL_MACHINE,
+        "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",
+        "ProcessorNameString", buffer, buffer_size);
+}
+
+int fetch_win_enable_ansi_if_supported(void) {
+    /* Windows 7 has no native virtual-terminal processing mode.
+       ConEmu handles ANSI sequences in its console hook. */
+    HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD mode;
+    if (output == INVALID_HANDLE_VALUE || output == NULL) return 0;
+    if (!GetConsoleMode(output, &mode)) return 0;
+#ifdef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+    if (SetConsoleMode(output, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING))
+        return 1;
+#endif
+    return 0;
+}
+
+int fetch_win_key_available(void) {
+    return _kbhit();
+}
+
+int fetch_win_read_key(void) {
+    return _getch();
+}
+
+void fetch_win_sleep_ms(unsigned int milliseconds) {
+    Sleep((DWORD)milliseconds);
+}
+#endif
