@@ -27,6 +27,8 @@ int main(void) {
     INPUT_RECORD record;
     fetch_input_event event;
     DWORD mode;
+    CONSOLE_SCREEN_BUFFER_INFO screen;
+    int expected_x, expected_y;
     fetch_memory_info memory;
     fetch_terminal_size terminal;
     char computer_name[256], cpu_name[256];
@@ -41,6 +43,10 @@ int main(void) {
         return fail_test(2);
     if (!fetch_win_input_start())
         return fail_test(3);
+    if (!GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &screen))
+        return fail_test(14);
+    expected_x = 4 - screen.srWindow.Left;
+    expected_y = 5 - screen.srWindow.Top;
     if (!fetch_win_get_memory(&memory) || memory.total_bytes == 0 ||
         memory.available_bytes > memory.total_bytes)
         return fail_test(9);
@@ -62,7 +68,7 @@ int main(void) {
     record.Event.MouseEvent.dwMousePosition.Y = 5;
     record.Event.MouseEvent.dwButtonState = FROM_LEFT_1ST_BUTTON_PRESSED;
     if (!submit_and_expect(input, &record, &event, 2) ||
-        event.button != 1 || !event.button_down || event.x != 4 || event.y != 5)
+        event.button != 1 || !event.button_down || event.x != expected_x || event.y != expected_y)
         return fail_test(4);
 
     record.Event.MouseEvent.dwButtonState = 0;
