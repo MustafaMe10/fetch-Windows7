@@ -58,7 +58,23 @@ int fetch_win_collect_system_info(fetch_win_info_item *a,int cap) {
  put(a,cap,&n,"Terminal",env_exists("ConEmuPID")?"ConEmu":(env_exists("WT_SESSION")?"Windows Terminal":"Windows Console"));
  if(si.wProcessorArchitecture==PROCESSOR_ARCHITECTURE_AMD64)put(a,cap,&n,"Architecture","x86_64");
  else if(si.wProcessorArchitecture==PROCESSOR_ARCHITECTURE_INTEL)put(a,cap,&n,"Architecture","x86");
- snprintf(v,sizeof(v),"%llu days, %llu hours",(unsigned long long)(GetTickCount64()/86400000ULL),(unsigned long long)((GetTickCount64()/3600000ULL)%24ULL));put(a,cap,&n,"Uptime",v);
+ {
+  /* GetTickCount64 is monotonic and available on Windows Vista and later.
+     Read it once so the displayed components always describe one instant. */
+  ULONGLONG uptime_seconds = GetTickCount64() / 1000ULL;
+  ULONGLONG days = uptime_seconds / 86400ULL;
+  unsigned int hours = (unsigned int)((uptime_seconds / 3600ULL) % 24ULL);
+  unsigned int minutes = (unsigned int)((uptime_seconds / 60ULL) % 60ULL);
+  unsigned int seconds = (unsigned int)(uptime_seconds % 60ULL);
+  if (days) {
+   snprintf(v,sizeof(v),"%llu day%s, %02u:%02u:%02u",
+            (unsigned long long)days, days == 1 ? "" : "s",
+            hours, minutes, seconds);
+  } else {
+   snprintf(v,sizeof(v),"%02u:%02u:%02u",hours,minutes,seconds);
+  }
+  put(a,cap,&n,"Uptime",v);
+ }
  return n;
 }
 #endif
