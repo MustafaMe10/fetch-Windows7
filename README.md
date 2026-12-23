@@ -18,6 +18,9 @@ The `windows-7-port` branch adds a native Win32 front end for Windows 7
 collected system information. Drag with the left mouse button to rotate it,
 use the wheel to adjust the rotation, and press a key to exit.
 
+The Windows build accepts `--frames N`, `--duration SECONDS`, and
+`--no-info`; use `--help` for the command summary.
+
 The Windows build uses Win32 APIs for system information, timing, console
 input, mouse events, and output. ConEmu is supported, but is not required;
 the classic Windows console has a built-in ANSI compatibility path.
