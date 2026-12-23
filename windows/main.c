@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
             puts("Aerofyl Fetch Windows port 0.1.0");
             return 0;
         }
-        fprintf(stderr, "fetch: unknown option: %s (try --help)\\n", argv[1]);
+        fprintf(stderr, "fetch: unknown option: %s (try --help)\n", argv[1]);
         return 2;
     }
 
