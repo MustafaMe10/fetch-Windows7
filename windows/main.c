@@ -78,14 +78,14 @@ int main(int argc, char **argv) {
         }
         if (strcmp(argv[i], "--speed") == 0) {
             if (++i >= argc || !parse_float(argv[i], &speed, 0.1, 5.0)) {
-                fprintf(stderr, "fetch: --speed must be from 0.1 to 5.0.\\n");
+                fprintf(stderr, "fetch: --speed must be from 0.1 to 5.0.\n");
                 return 2;
             }
             continue;
         }
         if (strcmp(argv[i], "--size") == 0) {
-            if (++i >= argc || !parse_float(argv[i], &size, 0.25, 3.0)) {
-                fprintf(stderr, "fetch: --size must be from 0.25 to 3.0.\\n");
+            if (++i >= argc || !parse_float(argv[i], &size, 0.25, 2.0)) {
+                fprintf(stderr, "fetch: --size must be from 0.25 to 2.0.\n");
                 return 2;
             }
             continue;
