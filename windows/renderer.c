@@ -1,0 +1,124 @@
+#ifdef _WIN32
+#include "renderer.h"
+#include "platform.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#define RW 50
+#define RH 20
+#define MW 30
+#define MH 18
+#define MAX_POINTS 9000
+
+typedef struct { float x,y,z,nx,ny,nz; } point3;
+static point3 cloud[MAX_POINTS];
+static int cloud_count;
+static float zbuf[RH][RW], lightbuf[RH][RW];
+
+static int pixel(int r,int c) {
+    int top = r < 8, y = top ? r : r - 10;
+    int skew = y / 4;
+    if (r < 0 || r >= MH || y < 0 || y >= 8) return 0;
+    if (c >= skew && c < skew + 10) return 1;
+    if (c >= 16 + skew && c < 26 + skew) return 1;
+    return 0;
+}
+static void point_add(float x,float y,float z,float nx,float ny,float nz) {
+    float n=sqrtf(nx*nx+ny*ny+nz*nz);
+    if (cloud_count>=MAX_POINTS || n<0.0001f) return;
+    cloud[cloud_count].x=x; cloud[cloud_count].y=y; cloud[cloud_count].z=z;
+    cloud[cloud_count].nx=nx/n; cloud[cloud_count].ny=ny/n; cloud[cloud_count].nz=nz/n;
+    cloud_count++;
+}
+static void model_build(void) {
+    int r,c,k;
+    cloud_count=0;
+    for(r=0;r<MH;r++) for(c=0;c<MW;c++) if(pixel(r,c)) {
+        float x=((float)c-13.0f)*0.085f, y=(8.5f-(float)r)*0.085f;
+        point_add(x,y,-0.25f,0,0,-1);
+        point_add(x,y, 0.25f,0,0, 1);
+        for(k=1;k<6;k++) {
+            float z=((float)k/6.0f-0.5f)*0.5f;
+            if(!pixel(r,c-1)) point_add(x-0.04f,y,z,-1,0,0);
+            if(!pixel(r,c+1)) point_add(x+0.04f,y,z,1,0,0);
+            if(!pixel(r-1,c)) point_add(x,y+0.04f,z,0,1,0);
+            if(!pixel(r+1,c)) point_add(x,y-0.04f,z,0,-1,0);
+        }
+    }
+}
+static void frame_render(float a,float b,float c,char frame[RH][RW+1]) {
+    static const char ramp[]=" .,:;irsXA253hMHGS#9B&@";
+    int i,x,y;
+    float ca=cosf(a),sa=sinf(a),cb=cosf(b),sb=sinf(b),cc=cosf(c),sc=sinf(c);
+    const float lx=-0.35f,ly=0.55f,lz=-0.76f;
+    float hx=lx,hy=ly,hz=lz-1.0f,hl=sqrtf(hx*hx+hy*hy+hz*hz);
+    hx/=hl;hy/=hl;hz/=hl;
+    memset(zbuf,0,sizeof(zbuf)); memset(lightbuf,0,sizeof(lightbuf));
+    for(y=0;y<RH;y++){memset(frame[y],' ',RW);frame[y][RW]='\0';}
+    for(i=0;i<cloud_count;i++) {
+        point3 *p=&cloud[i];
+        float y1=p->y*ca-p->z*sa,z1=p->y*sa+p->z*ca;
+        float x2=p->x*cb+z1*sb,z2=-p->x*sb+z1*cb;
+        float x3=x2*cc-y1*sc,y3=x2*sc+y1*cc,zc=z2+3.0f;
+        float ny1=p->ny*ca-p->nz*sa,nz1=p->ny*sa+p->nz*ca;
+        float nx2=p->nx*cb+nz1*sb,nz2=-p->nx*sb+nz1*cb;
+        float nx3=nx2*cc-ny1*sc,ny3=nx2*sc+ny1*cc;
+        float inv,diff,specdot,spec,lum;
+        int sx,sy;
+        if(zc<0.15f) continue;
+        inv=1.0f/zc;sx=(int)(RW*0.5f+29.0f*x3*inv);sy=(int)(RH*0.5f-13.0f*y3*inv);
+        if(sx<0||sx>=RW||sy<0||sy>=RH||inv<=zbuf[sy][sx]) continue;
+        diff=nx3*lx+ny3*ly+nz2*lz;if(diff<0)diff=0;
+        specdot=nx3*hx+ny3*hy+nz2*hz;if(specdot<0)specdot=0;
+        spec=specdot*specdot;spec=spec*spec*spec*spec;
+        lum=0.08f+0.62f*diff+0.30f*spec;if(lum>1)lum=1;
+        zbuf[sy][sx]=inv;lightbuf[sy][sx]=lum;
+    }
+    for(y=0;y<RH;y++) for(x=0;x<RW;x++) if(zbuf[y][x]>0) {
+        int shade=(int)(lightbuf[y][x]*((int)sizeof(ramp)-2)+0.5f);
+        if(shade<0)shade=0;if(shade>(int)sizeof(ramp)-2)shade=(int)sizeof(ramp)-2;
+        frame[y][x]=ramp[shade];
+    }
+}
+int fetch_win_render(const fetch_win_info_item *items,int count) {
+    char frame[RH][RW+1],out[12000];
+    float a=-0.25f,b=0,c=0;
+    int dragging=0,lastx=0,lasty=0;
+    fetch_input_event ev;
+    unsigned long long frames=0;
+    model_build();fetch_win_input_start();fetch_win_enable_ansi_if_supported();
+    fetch_win_write_stdout("\033[?25l",6);
+    for(;;) {
+        while(fetch_win_poll_input(&ev)) {
+            if(ev.type==4&&ev.key_down) goto finished;
+            if(ev.type==2&&ev.button==1){dragging=ev.button_down;lastx=ev.x;lasty=ev.y;}
+            else if(ev.type==1&&dragging){b+=(float)(ev.x-lastx)*0.025f;a+=(float)(ev.y-lasty)*0.025f;lastx=ev.x;lasty=ev.y;}
+            else if(ev.type==3)b+=ev.wheel_delta>0?0.08f:-0.08f;
+        }
+        frame_render(a,b,c,frame);
+        {
+            int pos=snprintf(out,sizeof(out),"\033[H\033[1;36mAerofyl Fetch\033[0m  \033[1;37mWindows system\033[0m\n");
+            int r;
+            for(r=0;r<RH&&pos<(int)sizeof(out)-512;r++) {
+                int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[1;36m%s\033[0m",frame[r]);
+                if(n<0)break;pos+=n;
+                if(r<count) {
+                    n=snprintf(out+pos,sizeof(out)-(size_t)pos,"   \033[1;36m%-16s\033[0m %s",items[r].label,items[r].value);
+                    if(n<0)break;pos+=n;
+                }
+                n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[K\n");
+                if(n<0)break;pos+=n;
+            }
+            fetch_win_write_stdout(out,(size_t)pos);
+        }
+        if(!dragging){a+=0.018f;b+=0.027f;c+=0.009f;}
+        fetch_win_sleep_ms(50);
+        frames++;if(frames>100000000ULL)frames=0;
+    }
+finished:
+    fetch_win_input_stop();
+    fetch_win_write_stdout("\033[0m\033[?25h\n",11);
+    return 0;
+}
+#endif
