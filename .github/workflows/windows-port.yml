@@ -35,7 +35,7 @@ jobs:
           if errorlevel 1 exit /b 1
           findstr /c:"Aerofyl Fetch" renderer-smoke-test.txt
           if errorlevel 1 exit /b 1
-          findstr /c:"#" renderer-smoke-test.txt
+          findstr /c:"," renderer-smoke-test.txt
           fetch.exe --help > help.txt
           findstr /c:"Usage:" help.txt
           fetch.exe --version > version.txt
