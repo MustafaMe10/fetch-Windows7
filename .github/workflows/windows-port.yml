@@ -36,6 +36,18 @@ jobs:
           findstr /c:"Aerofyl Fetch" renderer-smoke-test.txt
           if errorlevel 1 exit /b 1
           findstr /c:"," renderer-smoke-test.txt
+          set FETCH_RENDER_TEST_FRAMES=
+          fetch.exe --frames 2 > frames-test.txt
+          if errorlevel 1 exit /b 1
+          findstr /c:"Aerofyl Fetch" frames-test.txt
+          fetch.exe --duration 0.15 > duration-test.txt
+          if errorlevel 1 exit /b 1
+          findstr /c:"Aerofyl Fetch" duration-test.txt
+          fetch.exe --no-info --frames 1 > no-info-test.txt
+          if errorlevel 1 exit /b 1
+          findstr /c:"Aerofyl Fetch" no-info-test.txt
+          fetch.exe --frames invalid >nul 2>nul
+          if not errorlevel 2 exit /b 1
           fetch.exe --help > help.txt
           findstr /c:"Usage:" help.txt
           fetch.exe --version > version.txt
