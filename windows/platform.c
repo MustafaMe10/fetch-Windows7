@@ -8,6 +8,7 @@
 
 static DWORD saved_input_mode;
 static int input_mode_saved;
+static DWORD previous_mouse_buttons;
 
 static int copy_registry_string(HKEY root, const char *subkey,
                                 const char *value_name,
@@ -121,6 +122,7 @@ void fetch_win_input_stop(void) {
     if (input_mode_saved && input != INVALID_HANDLE_VALUE && input != NULL)
         SetConsoleMode(input, saved_input_mode);
     input_mode_saved = 0;
+    previous_mouse_buttons = 0;
 }
 
 int fetch_win_poll_input(fetch_input_event *event) {
@@ -136,8 +138,15 @@ int fetch_win_poll_input(fetch_input_event *event) {
         ZeroMemory(event, sizeof(*event));
         if (record.EventType == MOUSE_EVENT) {
             const MOUSE_EVENT_RECORD *mouse = &record.Event.MouseEvent;
-            event->x = mouse->dwMousePosition.X;
-            event->y = mouse->dwMousePosition.Y;
+            {
+                CONSOLE_SCREEN_BUFFER_INFO screen;
+                event->x = mouse->dwMousePosition.X;
+                event->y = mouse->dwMousePosition.Y;
+                if (GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &screen)) {
+                    event->x -= screen.srWindow.Left;
+                    event->y -= screen.srWindow.Top;
+                }
+            }
             if (mouse->dwEventFlags == MOUSE_MOVED) {
                 event->type = 1;
                 return 1;
@@ -149,14 +158,22 @@ int fetch_win_poll_input(fetch_input_event *event) {
                 return 1;
             }
             if (mouse->dwEventFlags == 0) {
-                if (mouse->dwButtonState & FROM_LEFT_1ST_BUTTON_PRESSED)
+                DWORD changed = mouse->dwButtonState ^ previous_mouse_buttons;
+                DWORD mask = 0;
+                if (changed & FROM_LEFT_1ST_BUTTON_PRESSED) {
                     event->button = 1;
-                else if (mouse->dwButtonState & RIGHTMOST_BUTTON_PRESSED)
+                    mask = FROM_LEFT_1ST_BUTTON_PRESSED;
+                } else if (changed & RIGHTMOST_BUTTON_PRESSED) {
                     event->button = 2;
-                else if (mouse->dwButtonState & FROM_LEFT_2ND_BUTTON_PRESSED)
+                    mask = RIGHTMOST_BUTTON_PRESSED;
+                } else if (changed & FROM_LEFT_2ND_BUTTON_PRESSED) {
                     event->button = 3;
+                    mask = FROM_LEFT_2ND_BUTTON_PRESSED;
+                }
+                previous_mouse_buttons = mouse->dwButtonState;
                 if (event->button) {
                     event->type = 2;
+                    event->button_down = (mouse->dwButtonState & mask) != 0;
                     return 1;
                 }
             }
