@@ -108,6 +108,12 @@ static int logo_color(const char *logo,int r,int c) {
         if (top) return c < 15 ? 91 : 92;
         return c < 15 ? 94 : 93;
     }
+    /* Windows 10/11 use a lighter blue rather than the dark-blue ANSI shade. */
+    if (logo && (_stricmp(logo, "windows10") == 0 ||
+                 _stricmp(logo, "win10") == 0 ||
+                 _stricmp(logo, "windows11") == 0 ||
+                 _stricmp(logo, "win11") == 0))
+        return 96;
     return 94;
 }
 static void point_add(float x,float y,float z,float nx,float ny,float nz,int color) {
