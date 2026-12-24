@@ -67,6 +67,12 @@ jobs:
           if errorlevel 1 exit /b 1
           fc /b windows7-test.txt windows11-test.txt >nul
           if not errorlevel 1 exit /b 1
+          fetch.exe -l linux --frames 2 > linux-test.txt
+          if errorlevel 1 exit /b 1
+          fc /b windows7-test.txt linux-test.txt >nul
+          if not errorlevel 1 exit /b 1
+          fetch.exe -l tux --frames 1 >nul
+          if errorlevel 1 exit /b 1
           fetch.exe -l unknown --frames 1 >nul 2>nul
           if not errorlevel 2 exit /b 1
           fetch.exe --no-info --frames 1 > no-info-test.txt
