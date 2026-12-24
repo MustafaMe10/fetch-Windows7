@@ -316,7 +316,7 @@ colors
 
 | Flag | Description |
 |------|-------------|
-| `-l`, `--logo <name>` | Select `windows7`, `windows10`, or `windows11` |
+| `-l`, `--logo <name>` | Select `windows7` (default), `windows10`, `windows11`, or `linux` (Tux) |
 | `--rotate-x` | Lock rotation to X axis only |
 | `--rotate-y` | Lock rotation to Y axis only |
 | `--rotate-z` | Lock rotation to Z axis only |
