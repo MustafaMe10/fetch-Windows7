@@ -60,7 +60,7 @@ int main(int argc, char **argv) {
             puts("Aerofyl Fetch - native Windows 7 port");
             puts("Usage: fetch.exe [-l LOGO] [--frames N] [--duration SECONDS] [--no-info]");
             puts("       [--rotate-x | --rotate-y | --rotate-z] [--speed N] [--size N] [--depth N]");
-            puts("Logos: windows7, windows10, windows11");
+            puts("Logos: windows7 (default), windows10, windows11, linux");
             puts("Drag the logo with the left mouse button to rotate it.");
             puts("Use the mouse wheel to adjust rotation; press any key to exit.");
             return 0;
@@ -74,7 +74,8 @@ int main(int argc, char **argv) {
             if (_stricmp(argv[i], "windows7") == 0 || _stricmp(argv[i], "win7") == 0) logo = "windows7";
             else if (_stricmp(argv[i], "windows10") == 0 || _stricmp(argv[i], "win10") == 0) logo = "windows10";
             else if (_stricmp(argv[i], "windows11") == 0 || _stricmp(argv[i], "win11") == 0) logo = "windows11";
-            else { fprintf(stderr, "fetch: unknown logo: %s (available: windows7, windows10, windows11)\n", argv[i]); return 2; }
+            else if (_stricmp(argv[i], "linux") == 0 || _stricmp(argv[i], "tux") == 0) logo = "linux";
+            else { fprintf(stderr, "fetch: unknown logo: %s (available: windows7, windows10, windows11, linux)\n", argv[i]); return 2; }
             continue;
         }
         if (strcmp(argv[i], "--rotate-x") == 0 ||
