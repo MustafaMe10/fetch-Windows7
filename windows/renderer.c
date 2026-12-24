@@ -32,8 +32,8 @@ static int pixel(int r, int c, const char *logo) {
     int top = r < 8;
     int y = top ? r : r - 10;
 
-    /* Two rows of panes with a real center gap: four independent panes. */
-    if (r < 0 || r >= MH || y < 0 || y >= 8)
+    /* Tux uses its full 18-row bitmap; Windows flags have a center gap. */
+    if (r < 0 || r >= MH)
         return 0;
 
     if (logo && (_stricmp(logo, "linux") == 0 ||
@@ -60,6 +60,9 @@ static int pixel(int r, int c, const char *logo) {
         };
         return c >= 5 && c < 25 && tux[r][c - 5] == '#';
     }
+
+    if (y < 0 || y >= 8)
+        return 0;
 
     if (logo && (_stricmp(logo, "windows11") == 0 ||
                  _stricmp(logo, "win11") == 0)) {
