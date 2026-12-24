@@ -212,20 +212,25 @@ int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,d
             int pos=snprintf(out,sizeof(out),"\033[H\033[1;36mAerofyl Fetch\033[0m  \033[1;37mWindows system\033[0m\n");
             int r;
             for(r=0;r<visible_rows&&pos<(int)sizeof(out)-1200;r++) {
-                int x;
-                for(x=0;x<RW;x++) {
+                int x=0;
+                while(x<RW && pos<(int)sizeof(out)-1200) {
                     int color=colorbuf[r][x] ? colorbuf[r][x] : 90;
-                    int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[%dm%c",color,frame[r][x]);
+                    int run=x;
+                    int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\\033[%dm",color);
+                    if(n<0 || pos+n >= (int)sizeof(out)-1200) break;
+                    pos+=n;
+                    while(x<RW && (colorbuf[r][x] ? colorbuf[r][x] : 90)==color &&
+                          pos<(int)sizeof(out)-1200) out[pos++]=frame[r][x++];
+                }
+                if(r<count) {
+                    int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\\033[0m   \\033[1;36m%-16s\\033[0m %.24s",items[r].label,items[r].value);
                     if(n<0 || pos+n >= (int)sizeof(out)-1200) break;
                     pos+=n;
                 }
-                if(r<count) {
-                    int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[0m   \033[1;36m%-16s\033[0m %.24s",items[r].label,items[r].value);
-                    if(n<0)break;pos+=n;
-                }
                 {
-                    int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[0m%s",r+1<visible_rows?"\033[K\n":"\033[K");
-                    if(n<0)break;pos+=n;
+                    int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\\033[0m%s",r+1<visible_rows?"\\033[K\\n":"\\033[K");
+                    if(n<0 || pos+n >= (int)sizeof(out)-1200) break;
+                    pos+=n;
                 }
             }
             fetch_win_write_stdout(out,(size_t)pos);
