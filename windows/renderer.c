@@ -27,34 +27,47 @@ static BOOL WINAPI renderer_control_handler(DWORD control_type) {
     return FALSE;
 }
 
-static int pixel(int r,int c,const char *logo) {
-    int top = r < 8, y = top ? r : r - 10;
+static int pixel(int r, int c, const char *logo) {
+    int top = r < 8;
+    int y = top ? r : r - 10;
     int skew, left, right, width;
-    if (r < 0 || r >= MH || y < 0 || y >= 8) return 0;
 
-    /* Windows 7 is the default silhouette; the other shapes are opt-in. */
+    if (r < 0 || r >= MH || y < 0 || y >= 8)
+        return 0;
+
     if (logo && (_stricmp(logo, "windows11") == 0 ||
                  _stricmp(logo, "win11") == 0)) {
-        skew = 0;
-        left = 1;
-        right = 17;
-        width = 8;
-    } else if (logo && (_stricmp(logo, "windows10") == 0 ||
-                        _stricmp(logo, "win10") == 0)) {
+        /* Four separate, square Windows 11 panes. */
+        return ((c >= 2 && c < 12) || (c >= 17 && c < 27));
+    }
+
+    if (logo && (_stricmp(logo, "windows10") == 0 ||
+                 _stricmp(logo, "win10") == 0)) {
+        /* Four straight, perspective-slanted Windows 10 panes. */
         skew = y / 3;
         left = 0;
         right = 16;
         width = 10;
-    } else {
-        skew = y / 4;
-        left = 0;
-        right = 16;
-        width = 10;
+        return ((c >= left + skew && c < left + skew + width) ||
+                (c >= right + skew && c < right + skew + width));
     }
 
-    if (c >= left + skew && c < left + skew + width) return 1;
-    if (c >= right + skew && c < right + skew + width) return 1;
-    return 0;
+    /*
+     * Windows 7: four flowing panes. Each row shifts along a gentle
+     * wave, with the upper and lower halves bending in opposite directions.
+     * This is the default and intentionally differs from the flat Win10 flag.
+     */
+    {
+        float t = (float)y / 7.0f;
+        int wave = (int)(2.0f * sinf(t * 3.14159265f) + 0.5f);
+        int upper_shift = top ? wave : 2 - wave;
+        int pane_left = 1 + upper_shift;
+        int pane_right = 16 + upper_shift;
+        int pane_width = top ? 11 - y / 3 : 11 + y / 4;
+        if (pane_width < 8) pane_width = 8;
+        return ((c >= pane_left && c < pane_left + pane_width) ||
+                (c >= pane_right && c < pane_right + pane_width));
+    }
 }
 static void point_add(float x,float y,float z,float nx,float ny,float nz) {
     float n=sqrtf(nx*nx+ny*ny+nz*nz);
