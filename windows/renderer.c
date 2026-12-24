@@ -12,10 +12,11 @@
 #define MH 18
 #define MAX_POINTS 9000
 
-typedef struct { float x,y,z,nx,ny,nz; } point3;
+typedef struct { float x,y,z,nx,ny,nz; int color; } point3;
 static point3 cloud[MAX_POINTS];
 static int cloud_count;
 static float zbuf[RH][RW], lightbuf[RH][RW];
+static int colorbuf[RH][RW];
 static volatile LONG stop_requested;
 
 static BOOL WINAPI renderer_control_handler(DWORD control_type) {
@@ -92,11 +93,25 @@ static int pixel(int r, int c, const char *logo) {
                 (c >= right && c < right + width));
     }
 }
-static void point_add(float x,float y,float z,float nx,float ny,float nz) {
+static int logo_color(const char *logo,int r,int c) {
+    int top = r < 8;
+    if (logo && (_stricmp(logo, "linux") == 0 || _stricmp(logo, "tux") == 0)) {
+        if (r <= 5 && c >= 11 && c <= 18) return 97;
+        if (r >= 10 && r <= 14 && c >= 10 && c <= 19) return 97;
+        if ((r == 8 || r == 9 || r == 15 || r == 16) && c >= 12 && c <= 17) return 93;
+        return 90;
+    }
+    if (logo && (_stricmp(logo, "windows7") == 0 || _stricmp(logo, "win7") == 0)) {
+        if (top) return c < 15 ? 91 : 92;
+        return c < 15 ? 94 : 93;
+    }
+    return 94;
+}
+static void point_add(float x,float y,float z,float nx,float ny,float nz,int color) {
     float n=sqrtf(nx*nx+ny*ny+nz*nz);
     if (cloud_count>=MAX_POINTS || n<0.0001f) return;
     cloud[cloud_count].x=x; cloud[cloud_count].y=y; cloud[cloud_count].z=z;
-    cloud[cloud_count].nx=nx/n; cloud[cloud_count].ny=ny/n; cloud[cloud_count].nz=nz/n;
+    cloud[cloud_count].nx=nx/n; cloud[cloud_count].ny=ny/n; cloud[cloud_count].nz=nz/n; cloud[cloud_count].color=color;
     cloud_count++;
 }
 static void model_build(float size,float depth,const char *logo) {
@@ -104,14 +119,14 @@ static void model_build(float size,float depth,const char *logo) {
     cloud_count=0;
     for(r=0;r<MH;r++) for(c=0;c<MW;c++) if(pixel(r,c,logo)) {
         float x=((float)c-13.0f)*0.085f*size, y=(8.5f-(float)r)*0.085f*size;
-        point_add(x,y,-0.25f*depth,0,0,-1);
-        point_add(x,y, 0.25f*depth,0,0, 1);
+        point_add(x,y,-0.25f*depth,0,0,-1,logo_color(logo,r,c));
+        point_add(x,y, 0.25f*depth,0,0, 1,logo_color(logo,r,c));
         for(k=1;k<6;k++) {
             float z=((float)k/6.0f-0.5f)*0.5f*depth;
-            if(!pixel(r,c-1,logo)) point_add(x-0.04f,y,z,-1,0,0);
-            if(!pixel(r,c+1,logo)) point_add(x+0.04f,y,z,1,0,0);
-            if(!pixel(r-1,c,logo)) point_add(x,y+0.04f,z,0,1,0);
-            if(!pixel(r+1,c,logo)) point_add(x,y-0.04f,z,0,-1,0);
+            if(!pixel(r,c-1,logo)) point_add(x-0.04f,y,z,-1,0,0,logo_color(logo,r,c));
+            if(!pixel(r,c+1,logo)) point_add(x+0.04f,y,z,1,0,0,logo_color(logo,r,c));
+            if(!pixel(r-1,c,logo)) point_add(x,y+0.04f,z,0,1,0,logo_color(logo,r,c));
+            if(!pixel(r+1,c,logo)) point_add(x,y-0.04f,z,0,-1,0,logo_color(logo,r,c));
         }
     }
 }
@@ -122,7 +137,7 @@ static void frame_render(float a,float b,float c,char frame[RH][RW+1]) {
     const float lx=-0.35f,ly=0.55f,lz=-0.76f;
     float hx=lx,hy=ly,hz=lz-1.0f,hl=sqrtf(hx*hx+hy*hy+hz*hz);
     hx/=hl;hy/=hl;hz/=hl;
-    memset(zbuf,0,sizeof(zbuf)); memset(lightbuf,0,sizeof(lightbuf));
+    memset(zbuf,0,sizeof(zbuf)); memset(lightbuf,0,sizeof(lightbuf)); memset(colorbuf,0,sizeof(colorbuf));
     for(y=0;y<RH;y++){memset(frame[y],' ',RW);frame[y][RW]='\0';}
     for(i=0;i<cloud_count;i++) {
         point3 *p=&cloud[i];
@@ -141,7 +156,7 @@ static void frame_render(float a,float b,float c,char frame[RH][RW+1]) {
         specdot=nx3*hx+ny3*hy+nz2*hz;if(specdot<0)specdot=0;
         spec=specdot*specdot;spec=spec*spec*spec*spec;
         lum=0.08f+0.62f*diff+0.30f*spec;if(lum>1)lum=1;
-        zbuf[sy][sx]=inv;lightbuf[sy][sx]=lum;
+        zbuf[sy][sx]=inv;lightbuf[sy][sx]=lum;colorbuf[sy][sx]=p->color;
     }
     for(y=0;y<RH;y++) for(x=0;x<RW;x++) if(zbuf[y][x]>0) {
         int shade=(int)(lightbuf[y][x]*((int)sizeof(ramp)-2)+0.5f);
@@ -150,7 +165,7 @@ static void frame_render(float a,float b,float c,char frame[RH][RW+1]) {
     }
 }
 int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,double duration,int rotation_mask,float speed,float size,float depth,const char *logo) {
-    char frame[RH][RW+1],out[16000];
+    char frame[RH][RW+1],out[30000];
     fetch_win_info_item live_items[FETCH_WIN_INFO_ITEMS];
     float a=-0.25f,b=0,c=0;
     int dragging=0,lastx=0,lasty=0;
@@ -193,15 +208,22 @@ int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,d
         {
             int pos=snprintf(out,sizeof(out),"\033[H\033[1;36mAerofyl Fetch\033[0m  \033[1;37mWindows system\033[0m\n");
             int r;
-            for(r=0;r<visible_rows&&pos<(int)sizeof(out)-512;r++) {
-                int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[1;36m%s\033[0m",frame[r]);
-                if(n<0)break;pos+=n;
+            for(r=0;r<visible_rows&&pos<(int)sizeof(out)-1200;r++) {
+                int x;
+                for(x=0;x<RW;x++) {
+                    int color=colorbuf[r][x] ? colorbuf[r][x] : 90;
+                    int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[%dm%c",color,frame[r][x]);
+                    if(n<0 || pos+n >= (int)sizeof(out)-1200) break;
+                    pos+=n;
+                }
                 if(r<count) {
-                    n=snprintf(out+pos,sizeof(out)-(size_t)pos,"   \033[1;36m%-16s\033[0m %.24s",items[r].label,items[r].value);
+                    int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[0m   \033[1;36m%-16s\033[0m %.24s",items[r].label,items[r].value);
                     if(n<0)break;pos+=n;
                 }
-                n=snprintf(out+pos,sizeof(out)-(size_t)pos,r+1<visible_rows?"\033[K\n":"\033[K");
-                if(n<0)break;pos+=n;
+                {
+                    int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\033[0m%s",r+1<visible_rows?"\033[K\n":"\033[K");
+                    if(n<0)break;pos+=n;
+                }
             }
             fetch_win_write_stdout(out,(size_t)pos);
         }
