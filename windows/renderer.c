@@ -30,12 +30,13 @@ static BOOL WINAPI renderer_control_handler(DWORD control_type) {
 static int pixel(int r, int c, const char *logo) {
     int top = r < 8;
     int y = top ? r : r - 10;
-    int skew, left, right, width;
 
+    /* Two rows of panes with a real center gap: four independent panes. */
     if (r < 0 || r >= MH || y < 0 || y >= 8)
         return 0;
 
-    if (logo && (_stricmp(logo, "linux") == 0 || _stricmp(logo, "tux") == 0)) {
+    if (logo && (_stricmp(logo, "linux") == 0 ||
+                 _stricmp(logo, "tux") == 0)) {
         static const char *tux[18] = {
             "........####........",
             "......########......",
@@ -61,36 +62,34 @@ static int pixel(int r, int c, const char *logo) {
 
     if (logo && (_stricmp(logo, "windows11") == 0 ||
                  _stricmp(logo, "win11") == 0)) {
-        /* Four separate, square Windows 11 panes. */
+        /* Four equal, square panes with straight edges. */
         return ((c >= 2 && c < 12) || (c >= 17 && c < 27));
     }
 
     if (logo && (_stricmp(logo, "windows10") == 0 ||
                  _stricmp(logo, "win10") == 0)) {
-        /* Four straight, perspective-slanted Windows 10 panes. */
-        skew = y / 3;
-        left = 0;
-        right = 16;
-        width = 10;
-        return ((c >= left + skew && c < left + skew + width) ||
-                (c >= right + skew && c < right + skew + width));
+        /* Four perspective panes: each column leans consistently. */
+        {
+            int skew = y / 3;
+            int left = top ? 0 + skew : 1 + skew;
+            int right = top ? 16 + skew : 17 + skew;
+            int width = 10;
+            return ((c >= left && c < left + width) ||
+                    (c >= right && c < right + width));
+        }
     }
 
-    /*
-     * Windows 7: four flowing panes. Each row shifts along a gentle
-     * wave, with the upper and lower halves bending in opposite directions.
-     * This is the default and intentionally differs from the flat Win10 flag.
-     */
+    /* Windows 7: four curved, flowing panes with a wave through the flag. */
     {
         float t = (float)y / 7.0f;
         int wave = (int)(2.0f * sinf(t * 3.14159265f) + 0.5f);
-        int upper_shift = top ? wave : 2 - wave;
-        int pane_left = 1 + upper_shift;
-        int pane_right = 16 + upper_shift;
-        int pane_width = top ? 11 - y / 3 : 11 + y / 4;
-        if (pane_width < 8) pane_width = 8;
-        return ((c >= pane_left && c < pane_left + pane_width) ||
-                (c >= pane_right && c < pane_right + pane_width));
+        int shift = top ? wave : 2 - wave;
+        int left = 1 + shift;
+        int right = 16 + shift;
+        int width = top ? 11 - y / 3 : 11 + y / 4;
+        if (width < 8) width = 8;
+        return ((c >= left && c < left + width) ||
+                (c >= right && c < right + width));
     }
 }
 static void point_add(float x,float y,float z,float nx,float ny,float nz) {
