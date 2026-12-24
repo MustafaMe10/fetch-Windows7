@@ -221,7 +221,6 @@ int fetch_win_render(const fetch_win_info_item *items,int count,int max_frames,d
                 int x=0;
                 while(x<RW && pos<(int)sizeof(out)-1200) {
                     int color=colorbuf[r][x] ? colorbuf[r][x] : 90;
-                    int run=x;
                     int n=snprintf(out+pos,sizeof(out)-(size_t)pos,"\\033[%dm",color);
                     if(n<0 || pos+n >= (int)sizeof(out)-1200) break;
                     pos+=n;
